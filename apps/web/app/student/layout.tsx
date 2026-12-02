@@ -1,5 +1,5 @@
 /**
- * Student Layout (P3 owns)
+ * Student Layout - P3 owns student pages
  */
 
 import { AppShell } from '@/components/layout/AppShell'

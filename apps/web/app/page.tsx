@@ -1,5 +1,5 @@
 /**
- * Landing Page
+ * Landing Page - Public
  */
 
 import Link from 'next/link'
@@ -13,10 +13,10 @@ export default function LandingPage() {
         <div className="container-safe py-4 flex items-center justify-between">
           <div className="text-h2 font-display font-bold text-brand-blue">RentAja</div>
           <div className="flex gap-4">
-            <Link href="/sign-in">
+            <Link href="/student/discover">
               <Button variant="outline">Sign In</Button>
             </Link>
-            <Link href="/sign-in">
+            <Link href="/agent">
               <Button>Get Started</Button>
             </Link>
           </div>
@@ -36,12 +36,12 @@ export default function LandingPage() {
         </p>
 
         <div className="flex gap-4 justify-center flex-wrap">
-          <Link href="/discover">
+          <Link href="/student/discover">
             <Button size="lg" className="gap-2">
               🎓 Find a Room
             </Button>
           </Link>
-          <Link href="/sign-in">
+          <Link href="/agent">
             <Button size="lg" variant="outline" className="gap-2">
               🏢 List Your Property
             </Button>
