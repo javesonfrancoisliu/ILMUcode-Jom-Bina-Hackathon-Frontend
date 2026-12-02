@@ -1,0 +1,51 @@
+# ── Secrets: never commit ────────────────────────────────────────
+# Block every real env file, allow only the templates.
+.env
+.env.local
+.env.*.local
+.env.development
+.env.development.local
+.env.production
+.env.production.local
+.env.test
+.env.test.local
+!.env.example
+!.env.*.example
+
+# Private keys / certs
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+
+# ── Python (apps/api) ───────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+alembic/versions/*.py.bak
+
+# ── Node / Next.js (apps/web) ───────────────────────────────────
+node_modules/
+.next/
+out/
+.turbo/
+next-env.d.ts
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.vercel/
+
+# ── Editors / OS ────────────────────────────────────────────────
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
