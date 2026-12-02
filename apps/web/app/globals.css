@@ -1,0 +1,83 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Base styles */
+* {
+  @apply box-border;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-bg-main text-text-primary font-sans;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Typography */
+h1 {
+  @apply text-h1 font-display font-bold;
+}
+
+h2 {
+  @apply text-h2 font-display font-bold;
+}
+
+h3 {
+  @apply text-h3 font-display font-semibold;
+}
+
+h4 {
+  @apply text-h4 font-display font-semibold;
+}
+
+/* Links */
+a {
+  @apply text-brand-blue hover:text-brand-teal transition-colors;
+}
+
+/* Focus states */
+:focus-visible {
+  @apply outline-none ring-2 ring-brand-blue ring-offset-2;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  @apply w-2 h-2;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-bg-main;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-border rounded-md hover:bg-text-secondary;
+}
+
+/* Loading animation */
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 2s linear infinite;
+}
+
+/* Utility classes */
+.container-safe {
+  @apply px-4 md:px-6 lg:px-8;
+}
+
+.transition-fast {
+  @apply transition-all duration-150;
+}

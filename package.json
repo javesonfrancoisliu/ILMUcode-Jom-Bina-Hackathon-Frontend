@@ -1,0 +1,18 @@
+{
+  "name": "rentaja-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev:web": "cd apps/web && npm run dev",
+    "build:web": "cd apps/web && npm run build",
+    "type-check": "tsc --noEmit && cd apps/web && npm run type-check",
+    "lint": "eslint . --ext .ts,.tsx"
+  },
+  "workspaces": [
+    "apps/web",
+    "apps/api"
+  ],
+  "devDependencies": {
+    "typescript": "^5.3.3"
+  }
+}
