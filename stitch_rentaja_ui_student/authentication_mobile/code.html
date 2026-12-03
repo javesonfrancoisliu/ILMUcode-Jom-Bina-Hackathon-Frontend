@@ -1,0 +1,161 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in — RentAja</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#3A2437',
+        'on-primary': '#FFFFFF',
+        'brand-red': '#D94B45',
+        'red-dark-bg': '#FF6B5E',
+        'match-lime': '#D8F77F',
+        'on-match-lime': '#3A2437',
+        'lavender': '#C9B8CF',
+        'on-lavender': '#3A2437',
+        'lavender-soft': '#F2ECF4',
+        'mauve': '#8E7290',
+        'surface': '#F6F3EE',
+        'on-surface': '#3A2437',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#3A2437',
+        'surface-variant': '#EDE8E1',
+        'on-surface-variant': '#655B63',
+        'outline': '#DED5DA',
+        'outline-variant': '#ECE6EA',
+        'warning': '#9A6700',
+        'warning-accent': '#F5A623',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#4A2E00',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDDDA',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '14px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        '4xl': '48px',
+        '5xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"DM Serif Display"', 'sans-serif'],
+        'headline': ['"DM Serif Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'stat': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '58px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'display-md': ['40px', { lineHeight: '46px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'stat-lg': ['36px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'stat-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '800' }],
+        'stat-md': ['22px', { lineHeight: '26px', letterSpacing: '-0.3px', fontWeight: '800' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&amp;family=Inter:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col px-xl py-2xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="flex items-center justify-between mb-2xl">
+      <a href="/" aria-label="RentAja home" class="inline-flex items-center min-h-[44px]">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJSZW50QWphIj4KICA8dGl0bGU+UmVudEFqYTwvdGl0bGU+CiAgPHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9IiMzQTI0MzciLz4KICA8cGF0aCBkPSJNMTEgMzIgTDMyIDEzIEw1MyAzMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRDhGNzdGIiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xNiA1MiBWNDAgQTggOCAwIDAgMSAzMiA0MCBWNTIgWiIgZmlsbD0iI0Y2RjNFRSIvPgogIDxwYXRoIGQ9Ik0zMyA1MiBWNDAgQTcuNSA3LjUgMCAwIDEgNDggNDAgVjUyIFoiIGZpbGw9IiNGRjZCNUUiLz4KPC9zdmc+Cg==" alt="RentAja" class="w-10 h-10">
+      </a>
+      <a href="/sign-up?role=student" data-design-text-token="label-lg" class="min-h-[44px] inline-flex items-center text-label-lg text-primary font-semibold">
+        Create account
+      </a>
+    </header>
+
+    <main class="flex-1 flex flex-col justify-center">
+      <section class="bg-surface-elevated border border-outline rounded-xl p-2xl shadow-[0_4px_20px_rgba(58,36,55,0.06)] flex flex-col gap-xl">
+        <div class="flex flex-col gap-xs">
+          <h1 data-design-text-token="headline-lg-mobile" class="font-display text-headline-lg-mobile text-on-surface">Welcome back</h1>
+          <p data-design-text-token="body-md" class="text-body-md text-on-surface-variant">Sign in to continue to Match Studio.</p>
+        </div>
+
+        <form onsubmit="event.preventDefault()" class="flex flex-col gap-lg">
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="text-label-md text-on-surface">Email</span>
+            <input type="email" placeholder="aina@student.sunway.edu.my" required class="w-full min-h-[48px] px-lg rounded-md bg-surface-elevated border border-outline text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-lavender focus:outline-none">
+          </label>
+
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <label for="m-pw" data-design-text-token="label-md" class="text-label-md text-on-surface">Password</label>
+              <a href="/forgot-password" data-design-text-token="label-md" class="text-label-md text-primary">Forgot password</a>
+            </div>
+            <div class="relative flex items-center">
+              <input id="m-pw" type="password" placeholder="Enter your password" required class="w-full min-h-[48px] pl-lg pr-4xl rounded-md bg-surface-elevated border border-outline text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-lavender focus:outline-none">
+              <button type="button" onclick="var i=document.getElementById(&#39;m-pw&#39;); i.type=i.type===&#39;password&#39;?&#39;text&#39;:&#39;password&#39;;" aria-label="Show password" class="absolute right-xs min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-on-surface-variant">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="inline-flex items-center justify-center min-h-[48px] w-full rounded-lg bg-primary text-on-primary">
+            <span data-design-text-token="label-lg" class="text-label-lg">Sign in</span>
+          </button>
+        </form>
+
+        <p data-design-text-token="body-md" class="text-body-md text-on-surface-variant text-center">
+          New student? <a href="/sign-up?role=student" class="text-label-lg text-primary font-semibold">Create a student account</a>
+        </p>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>
