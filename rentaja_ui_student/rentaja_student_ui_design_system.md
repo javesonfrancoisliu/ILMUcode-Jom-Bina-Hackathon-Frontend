@@ -8,38 +8,34 @@ description: "Bold, warm, and trustworthy editorial design system for RentAja, a
 RentAja Student UI balances editorial warmth with practical clarity for Malaysian university students searching for rooms and compatible roommates near campuses such as Sunway, UM, Bangi, and Setapak. The visual language feels youthful without looking childish, and considered without feeling exclusive or luxury-hotel cold.
 
 - **Brand Personality:** Warm, direct, transparent, and grounded.
-- **Design Style:** Editorial High-Contrast Light Mode — warm off-white canvas, deep plum typography and primary actions, crisp white elevated cards, and selective lime and coral-red accents.
+- **Design Style:** Editorial High-Contrast Light Mode — warm Surface (`#F6F3EE`) canvas, Charcoal (`#17243D`) typography and dark panels, Teal (`#066E73`) primary actions, Mint (`#C9EBE4`) secondary surfaces and positive badges, and Coral (`#FF5364` / `#CE283B`) editorial accents.
 - **Official Brand Assets:** Use `uploads/rentaja-bold-logo-3ebc60.svg` in desktop headers and `uploads/rentaja-bold-mark-a95d8e.svg` in compact and mobile contexts. Never recreate or recolour the logo.
 
 ## Colors
 
-The palette anchors on deep plum (`#3A2437`) over a warm off-white page canvas (`#F6F3EE`) with pure white elevated surfaces (`#FFFFFF`). Match lime (`#D8F77F`) signals compatibility, completion, and verified positive states; brand red (`#D94B45` on light, `#FF6B5E` on dark plum) is reserved for the "Aja" wordmark, restrained editorial accents, and destructive/error states. Never use red and lime as large competing backgrounds.
-
-- **Primary Plum (`#3A2437`):** Main text, primary CTA buttons, and high-emphasis panels (such as the Match Studio running panel).
-- **Match Lime (`#D8F77F`):** Compatibility scores, progress accents, completion badges, and positive match indicators paired with `#3A2437` text.
-- **Brand Red (`#D94B45` / `#FF6B5E`):** Logo accent, small editorial highlights, and error/destructive states (`#BA1A1A` on `#FFDDDA`).
-- **Lavender & Mauve (`#C9B8CF` / `#8E7290`):** Secondary surfaces, soft pills, and muted structural accents.
+The palette uses five core brand colours: **Coral** (`#FF5364`), **Teal** (`#066E73` / `#087E83`), **Surface** (`#F6F3EE`), **Mint** (`#C9EBE4`), and **Charcoal** (`#17243D`). There is no bright green in this scheme; positive, verified, and high-compatibility states use **Mint** (`#C9EBE4` with `#17243D` text) or **Teal** (`#066E73` with `#FFFFFF` text).
 
 ```yaml
 colors:
-  primary: "#3A2437"
+  primary: "#066E73"
   on-primary: "#FFFFFF"
-  brand-red: "#D94B45"
-  red-dark-bg: "#FF6B5E"
-  match-lime: "#D8F77F"
-  on-match-lime: "#3A2437"
-  lavender: "#C9B8CF"
-  on-lavender: "#3A2437"
-  lavender-soft: "#F2ECF4"
-  mauve: "#8E7290"
+  teal: "#087E83"
+  charcoal: "#17243D"
+  on-charcoal: "#FFFFFF"
+  coral: "#FF5364"
+  brand-red: "#CE283B"
+  red-dark-bg: "#FF5364"
+  mint: "#C9EBE4"
+  mint-hover: "#A8DDD3"
+  on-mint: "#17243D"
   surface: "#F6F3EE"
-  on-surface: "#3A2437"
+  on-surface: "#17243D"
   surface-elevated: "#FFFFFF"
-  on-surface-elevated: "#3A2437"
-  surface-variant: "#EDE8E1"
-  on-surface-variant: "#655B63"
-  outline: "#DED5DA"
-  outline-variant: "#ECE6EA"
+  on-surface-elevated: "#17243D"
+  surface-variant: "#EBE7E0"
+  on-surface-variant: "#47546B"
+  outline: "#DCE3E8"
+  outline-variant: "#EAECEF"
   warning: "#9A6700"
   warning-accent: "#F5A623"
   warning-container: "#FEF3C7"
@@ -188,7 +184,7 @@ spacing:
 
 ## Elevation & Depth
 
-Cards sit on the warm `#F6F3EE` canvas as crisp white (`#FFFFFF`) surfaces framed by a `1px solid #DED5DA` warm-grey border and a subtle plum-tinted ambient shadow: `0 4px 20px rgba(58,36,55,0.06)`. High-emphasis panels (such as the Match Studio running state) invert to deep plum (`#3A2437`) with match-lime (`#D8F77F`) accents.
+Cards sit on the warm `#F6F3EE` Surface canvas as crisp white (`#FFFFFF`) elevated surfaces framed by a `1px solid #DCE3E8` border and a subtle charcoal-tinted ambient shadow: `0 4px 20px rgba(23,36,61,0.06)`. High-emphasis panels (such as the Match Studio running state and Auth editorial sidebar) invert to Charcoal (`#17243D`) with Mint (`#C9EBE4`) and Coral (`#FF5364`) accents.
 
 ## Shapes
 

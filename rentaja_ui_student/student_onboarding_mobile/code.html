@@ -10,24 +10,25 @@ globalThis.tailwind.config = {
   theme: {
     extend: {
       colors: {
-        'primary': '#3A2437',
+        'primary': '#066E73',
         'on-primary': '#FFFFFF',
-        'brand-red': '#D94B45',
-        'red-dark-bg': '#FF6B5E',
-        'match-lime': '#D8F77F',
-        'on-match-lime': '#3A2437',
-        'lavender': '#C9B8CF',
-        'on-lavender': '#3A2437',
-        'lavender-soft': '#F2ECF4',
-        'mauve': '#8E7290',
+        'teal': '#087E83',
+        'charcoal': '#17243D',
+        'on-charcoal': '#FFFFFF',
+        'coral': '#FF5364',
+        'brand-red': '#CE283B',
+        'red-dark-bg': '#FF5364',
+        'mint': '#C9EBE4',
+        'mint-hover': '#A8DDD3',
+        'on-mint': '#17243D',
         'surface': '#F6F3EE',
-        'on-surface': '#3A2437',
+        'on-surface': '#17243D',
         'surface-elevated': '#FFFFFF',
-        'on-surface-elevated': '#3A2437',
-        'surface-variant': '#EDE8E1',
-        'on-surface-variant': '#655B63',
-        'outline': '#DED5DA',
-        'outline-variant': '#ECE6EA',
+        'on-surface-elevated': '#17243D',
+        'surface-variant': '#EBE7E0',
+        'on-surface-variant': '#47546B',
+        'outline': '#DCE3E8',
+        'outline-variant': '#EAECEF',
         'warning': '#9A6700',
         'warning-accent': '#F5A623',
         'warning-container': '#FEF3C7',
@@ -112,8 +113,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
     <header class="sticky top-0 z-30 bg-surface border-b border-outline px-xl h-[68px] flex items-center justify-between gap-sm">
       <div class="flex items-center gap-sm">
-        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJSZW50QWphIj4KICA8dGl0bGU+UmVudEFqYTwvdGl0bGU+CiAgPHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9IiMzQTI0MzciLz4KICA8cGF0aCBkPSJNMTEgMzIgTDMyIDEzIEw1MyAzMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRDhGNzdGIiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xNiA1MiBWNDAgQTggOCAwIDAgMSAzMiA0MCBWNTIgWiIgZmlsbD0iI0Y2RjNFRSIvPgogIDxwYXRoIGQ9Ik0zMyA1MiBWNDAgQTcuNSA3LjUgMCAwIDEgNDggNDAgVjUyIFoiIGZpbGw9IiNGRjZCNUUiLz4KPC9zdmc+Cg==" alt="RentAja" class="w-9 h-9">
-        <span role="status" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-match-lime text-on-match-lime">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJSZW50QWphIj4KICA8dGl0bGU+UmVudEFqYTwvdGl0bGU+CiAgPHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9IiMxNzI0M0QiLz4KICA8cGF0aCBkPSJNMTEgMzIgTDMyIDEzIEw1MyAzMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQzlFQkU0IiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xNiA1MiBWNDAgQTggOCAwIDAgMSAzMiA0MCBWNTIgWiIgZmlsbD0iI0Y2RjNFRSIvPgogIDxwYXRoIGQ9Ik0zMyA1MiBWNDAgQTcuNSA3LjUgMCAwIDEgNDggNDAgVjUyIFoiIGZpbGw9IiNGRjUzNjQiLz4KPC9zdmc+Cg==" alt="RentAja" class="w-9 h-9">
+        <span role="status" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-mint text-on-mint">
           <span class="material-symbols-outlined text-[14px]" aria-hidden="true">cloud_done</span>
           <span data-design-text-token="label-md" class="text-label-md">Saved</span>
         </span>
@@ -170,7 +171,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <fieldset class="flex flex-col gap-xs">
           <legend data-design-text-token="label-md" class="text-label-md text-on-surface mb-xs">Roommate gender preference</legend>
           <div class="flex flex-col gap-sm">
-            <label class="flex items-center gap-sm min-h-[48px] px-lg rounded-md border-2 border-primary bg-lavender-soft">
+            <label class="flex items-center gap-sm min-h-[48px] px-lg rounded-md border-2 border-primary bg-mint">
               <input type="radio" name="m_gender" checked class="text-primary">
               <span data-design-text-token="label-lg" class="text-label-lg">Female</span>
             </label>
