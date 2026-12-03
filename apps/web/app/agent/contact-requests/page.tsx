@@ -40,7 +40,7 @@ const mockRequests = [
 ]
 
 export default function ContactRequestsPage() {
-  const [status, setStatus] = useState<'all' | 'new' | 'contacted' | 'closed'>('all')
+  const [status, setStatus] = useState<'all' | 'new' | 'contacted'>('all')
 
   const filteredRequests =
     status === 'all'
@@ -68,9 +68,6 @@ export default function ContactRequestsPage() {
           <TabsTrigger value="new">New ({newCount})</TabsTrigger>
           <TabsTrigger value="contacted">
             Contacted ({mockRequests.filter(r => r.status === 'contacted').length})
-          </TabsTrigger>
-          <TabsTrigger value="closed">
-            Closed ({mockRequests.filter(r => r.status === 'closed').length})
           </TabsTrigger>
         </TabsList>
       </Tabs>

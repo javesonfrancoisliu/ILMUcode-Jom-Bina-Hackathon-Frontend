@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { formatRelativeTime } from '@/lib/utils'
 
-interface Inquiry {
+export interface Inquiry {
   id: string
   student_name: string
   unit_name: string

@@ -11,7 +11,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select } from '@/components/ui/select'
-import { QuotaMeter } from '@/components/listing/QuotaMeter'
 
 export default function NewListingPage() {
   const [step, setStep] = useState<1 | 2 | 3>(1)
@@ -19,7 +18,7 @@ export default function NewListingPage() {
     property_name: '',
     area: '',
     unit_name: '',
-    rent_sen: 0,
+    rent_sen:0 ,
     deposit_months: 1,
     available_from: '',
     min_lease_months: 12,
@@ -117,6 +116,7 @@ export default function NewListingPage() {
                   <Input
                     type="number"
                     placeholder="680"
+                    min="1"
                     value={formData.rent_sen / 100}
                     onChange={(e) =>
                       setFormData({

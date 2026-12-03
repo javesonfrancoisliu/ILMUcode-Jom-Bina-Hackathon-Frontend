@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { Menu, X, LogOut } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Logo } from '@/components/layout/Logo'
 
 interface AppShellProps {
   children: ReactNode
@@ -47,78 +48,73 @@ export function AppShell({ children, role = 'public' }: AppShellProps) {
   const isActive = (href: string) => pathname === href
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-surface">
       {/* Header */}
-      <header className="border-b bg-white sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            {/* Logo */}
-            <Link href="/" className="text-xl font-bold text-primary">
-              RentAja
-            </Link>
+      <header className="border-b border-outline bg-surface sticky top-0 z-30">
+        <div className="max-w-[1200px] mx-auto px-lg sm:px-2xl h-[76px] flex items-center justify-between gap-2xl">
+          <Logo />
 
-            {/* Desktop Nav */}
-            <nav className="hidden md:flex gap-1">
-              {navItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`px-3 py-2 rounded-md text-sm font-medium ${
-                    isActive(item.href)
-                      ? 'bg-primary text-white'
-                      : 'text-gray-600 hover:bg-gray-100'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-
-            {/* Right side actions */}
-            <div className="flex items-center gap-4">
-              <Button variant="ghost" size="sm" className="hidden sm:inline-flex">
-                <LogOut className="w-4 h-4 mr-2" />
-                Sign out
-              </Button>
-
-              {/* Mobile menu button */}
-              <button
-                onClick={() => setMobileOpen(!mobileOpen)}
-                className="md:hidden p-2 rounded-md hover:bg-gray-100"
+          {/* Desktop Nav */}
+          <nav className="hidden lg:flex gap-sm">
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`px-lg py-md rounded-lg text-label-md font-medium transition-colors ${
+                  isActive(item.href)
+                    ? 'bg-primary text-on-primary'
+                    : 'text-on-surface hover:bg-surface-variant'
+                }`}
               >
-                {mobileOpen ? (
-                  <X className="w-6 h-6" />
-                ) : (
-                  <Menu className="w-6 h-6" />
-                )}
-              </button>
-            </div>
-          </div>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
 
-          {/* Mobile Nav */}
-          {mobileOpen && (
-            <nav className="md:hidden pb-4 space-y-2">
-              {navItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`block px-3 py-2 rounded-md text-sm font-medium ${
-                    isActive(item.href)
-                      ? 'bg-primary text-white'
-                      : 'text-gray-600 hover:bg-gray-100'
-                  }`}
-                  onClick={() => setMobileOpen(false)}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          )}
+          {/* Right side actions */}
+          <div className="flex items-center gap-lg">
+            <Button variant="ghost" size="sm" className="hidden sm:inline-flex">
+              <LogOut className="w-4 h-4 mr-sm" />
+              Sign out
+            </Button>
+
+            {/* Mobile menu button */}
+            <button
+              onClick={() => setMobileOpen(!mobileOpen)}
+              className="lg:hidden p-md rounded-lg hover:bg-surface-variant"
+            >
+              {mobileOpen ? (
+                <X className="w-6 h-6" />
+              ) : (
+                <Menu className="w-6 h-6" />
+              )}
+            </button>
+          </div>
         </div>
+
+        {/* Mobile Nav */}
+        {mobileOpen && (
+          <nav className="lg:hidden pb-lg space-y-sm border-t border-outline bg-surface-elevated">
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`block px-lg py-md rounded-lg text-label-md font-medium ${
+                  isActive(item.href)
+                    ? 'bg-primary text-on-primary'
+                    : 'text-on-surface hover:bg-surface-variant'
+                }`}
+                onClick={() => setMobileOpen(false)}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        )}
       </header>
 
       {/* Main content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-[1200px] mx-auto px-lg sm:px-2xl py-2xl">
         {children}
       </main>
     </div>

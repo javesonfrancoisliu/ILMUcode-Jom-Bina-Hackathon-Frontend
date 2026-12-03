@@ -5,13 +5,13 @@
 'use client'
 
 import { useState } from 'react'
-import { InquiryList } from '@/components/agent/InquiryList'
+import { InquiryList, type Inquiry } from '@/components/agent/InquiryList'
 import { QuoteSheet } from '@/components/agent/QuoteSheet'
 import { QuotaMeter } from '@/components/listing/QuotaMeter'
 import { Card, CardContent } from '@/components/ui/card'
 
 // Mocked inquiries
-const mockInquiries = [
+const mockInquiries: Inquiry[] = [
   {
     id: '1',
     student_name: 'Aina',
@@ -33,7 +33,7 @@ const mockInquiries = [
 ]
 
 export default function InquiriesPage() {
-  const [selectedInquiry, setSelectedInquiry] = useState(mockInquiries[0])
+  const [selectedInquiry, setSelectedInquiry] = useState<Inquiry>(mockInquiries[0])
   const [showQuoteSheet, setShowQuoteSheet] = useState(false)
 
   const quota = { used: 6, limit: 10 }

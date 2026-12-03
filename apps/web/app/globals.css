@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Serif+Display:ital@0;1&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -11,39 +11,31 @@
 
 html {
   scroll-behavior: smooth;
+  /* Always reserve scrollbar space so centred content (logo, header) doesn't shift
+     between pages that scroll and pages that don't */
+  scrollbar-gutter: stable;
 }
 
 body {
-  @apply bg-bg-main text-text-primary font-sans;
+  @apply bg-surface text-on-surface font-body;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Typography */
-h1 {
-  @apply text-h1 font-display font-bold;
-}
+/* Typography and links: :where() keeps specificity at 0 so utility classes always win */
+@layer base {
+  :where(h1, h2) {
+    @apply font-display font-normal;
+  }
 
-h2 {
-  @apply text-h2 font-display font-bold;
-}
-
-h3 {
-  @apply text-h3 font-display font-semibold;
-}
-
-h4 {
-  @apply text-h4 font-display font-semibold;
-}
-
-/* Links */
-a {
-  @apply text-brand-blue hover:text-brand-teal transition-colors;
+  :where(a) {
+    @apply transition-colors;
+  }
 }
 
 /* Focus states */
 :focus-visible {
-  @apply outline-none ring-2 ring-brand-blue ring-offset-2;
+  @apply outline-none ring-2 ring-primary ring-offset-2;
 }
 
 /* Scrollbar styling */
@@ -52,11 +44,11 @@ a {
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-bg-main;
+  @apply bg-surface;
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-border rounded-md hover:bg-text-secondary;
+  @apply bg-outline rounded-md hover:bg-on-surface-variant;
 }
 
 /* Loading animation */
@@ -75,9 +67,10 @@ a {
 
 /* Utility classes */
 .container-safe {
-  @apply px-4 md:px-6 lg:px-8;
+  @apply px-lg md:px-2xl lg:px-2xl;
 }
 
 .transition-fast {
   @apply transition-all duration-150;
 }
+
