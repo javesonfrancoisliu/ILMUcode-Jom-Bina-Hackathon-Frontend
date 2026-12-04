@@ -1,0 +1,198 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Onboarding — RentAja</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#066E73',
+        'on-primary': '#FFFFFF',
+        'teal': '#087E83',
+        'charcoal': '#17243D',
+        'on-charcoal': '#FFFFFF',
+        'coral': '#FF5364',
+        'brand-red': '#CE283B',
+        'red-dark-bg': '#FF5364',
+        'mint': '#C9EBE4',
+        'mint-hover': '#A8DDD3',
+        'on-mint': '#17243D',
+        'surface': '#F6F3EE',
+        'on-surface': '#17243D',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#17243D',
+        'surface-variant': '#EBE7E0',
+        'on-surface-variant': '#47546B',
+        'outline': '#DCE3E8',
+        'outline-variant': '#EAECEF',
+        'warning': '#9A6700',
+        'warning-accent': '#F5A623',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#4A2E00',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDDDA',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '14px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        '4xl': '48px',
+        '5xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"DM Serif Display"', 'sans-serif'],
+        'headline': ['"DM Serif Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'stat': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '58px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'display-md': ['40px', { lineHeight: '46px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'stat-lg': ['36px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'stat-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '800' }],
+        'stat-md': ['22px', { lineHeight: '26px', letterSpacing: '-0.3px', fontWeight: '800' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&amp;family=Inter:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline px-xl h-[68px] flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-sm">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJSZW50QWphIj4KICA8dGl0bGU+UmVudEFqYTwvdGl0bGU+CiAgPHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9IiMxNzI0M0QiLz4KICA8cGF0aCBkPSJNMTEgMzIgTDMyIDEzIEw1MyAzMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQzlFQkU0IiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xNiA1MiBWNDAgQTggOCAwIDAgMSAzMiA0MCBWNTIgWiIgZmlsbD0iI0Y2RjNFRSIvPgogIDxwYXRoIGQ9Ik0zMyA1MiBWNDAgQTcuNSA3LjUgMCAwIDEgNDggNDAgVjUyIFoiIGZpbGw9IiNGRjUzNjQiLz4KPC9zdmc+Cg==" alt="RentAja" class="w-9 h-9">
+        <span role="status" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-mint text-on-mint">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">cloud_done</span>
+          <span data-design-text-token="label-md" class="text-label-md">Saved</span>
+        </span>
+      </div>
+      <a href="/match" class="min-h-[44px] px-md inline-flex items-center rounded-lg border border-outline bg-surface-elevated text-label-md text-on-surface">
+        Save and exit
+      </a>
+    </header>
+
+    <main class="flex-1 px-xl py-2xl flex flex-col gap-xl">
+      <div class="flex items-center justify-between">
+        <span data-design-text-token="label-md" class="text-label-md text-on-surface-variant">Step 1 of 3 • Housing needs</span>
+        <div class="flex gap-xs">
+          <span class="w-6 h-2 rounded-full bg-primary"></span>
+          <span class="w-6 h-2 rounded-full bg-outline"></span>
+          <span class="w-6 h-2 rounded-full bg-outline"></span>
+        </div>
+      </div>
+
+      <section class="bg-surface-elevated border border-outline rounded-xl p-xl shadow-[0_4px_20px_rgba(58,36,55,0.06)] flex flex-col gap-lg">
+        <h1 data-design-text-token="headline-lg-mobile" class="font-display text-headline-lg-mobile text-on-surface">Where and when do you need a room?</h1>
+
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="text-label-md text-on-surface">University</span>
+          <select class="w-full min-h-[48px] px-lg rounded-md bg-surface-elevated border border-outline text-body-md text-on-surface">
+            <option selected>Sunway University</option>
+            <option>Universiti Malaya</option>
+            <option>Monash University Malaysia</option>
+            <option>Taylor’s University</option>
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="text-label-md text-on-surface">Preferred campus area</span>
+          <input type="text" value="Bandar Sunway / SS15" class="w-full min-h-[48px] px-lg rounded-md bg-surface-elevated border border-outline text-body-md text-on-surface">
+        </label>
+
+        <div class="grid grid-cols-2 gap-md">
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="text-label-md text-on-surface">Min RM</span>
+            <input type="number" value="650" class="w-full min-h-[48px] px-md rounded-md bg-surface-elevated border border-outline text-body-md text-on-surface tabular-nums">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="text-label-md text-on-surface">Max RM</span>
+            <input type="number" value="950" class="w-full min-h-[48px] px-md rounded-md bg-surface-elevated border border-outline text-body-md text-on-surface tabular-nums">
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="text-label-md text-on-surface">Move-in date</span>
+          <input type="date" value="2027-01-15" class="w-full min-h-[48px] px-lg rounded-md bg-surface-elevated border border-outline text-body-md text-on-surface">
+        </label>
+
+        <fieldset class="flex flex-col gap-xs">
+          <legend data-design-text-token="label-md" class="text-label-md text-on-surface mb-xs">Roommate gender preference</legend>
+          <div class="flex flex-col gap-sm">
+            <label class="flex items-center gap-sm min-h-[48px] px-lg rounded-md border-2 border-primary bg-mint">
+              <input type="radio" name="m_gender" checked class="text-primary">
+              <span data-design-text-token="label-lg" class="text-label-lg">Female</span>
+            </label>
+            <label class="flex items-center gap-sm min-h-[48px] px-lg rounded-md border border-outline bg-surface-elevated">
+              <input type="radio" name="m_gender" class="text-primary">
+              <span data-design-text-token="label-lg" class="text-label-lg">Male</span>
+            </label>
+            <label class="flex items-center gap-sm min-h-[48px] px-lg rounded-md border border-outline bg-surface-elevated">
+              <input type="radio" name="m_gender" class="text-primary">
+              <span data-design-text-token="label-lg" class="text-label-lg">No preference</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <button type="button" class="inline-flex items-center justify-center gap-sm min-h-[48px] w-full rounded-lg bg-primary text-on-primary">
+          <span data-design-text-token="label-lg" class="text-label-lg">Continue</span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+        </button>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>
