@@ -5,12 +5,10 @@
 
 import Link from 'next/link'
 import { Logo } from '@/components/layout/Logo'
+import { LiveStatsStrip } from '@/components/public/LiveStatsStrip'
 import {
   ArrowRight,
   BadgeCheck,
-  Building2,
-  ShieldCheck,
-  Users,
   UsersRound,
   Scale,
   LockKeyhole,
@@ -20,12 +18,6 @@ const primaryBtn =
   'inline-flex items-center justify-center gap-sm min-h-[48px] px-2xl rounded-lg bg-primary text-on-primary text-label-lg hover:opacity-90 transition-opacity duration-state-change whitespace-nowrap'
 const secondaryBtn =
   'inline-flex items-center justify-center min-h-[48px] px-2xl rounded-lg bg-mint text-on-mint text-label-lg border border-outline hover:bg-mint-hover transition-colors duration-state-change whitespace-nowrap'
-
-const stats = [
-  { icon: Building2, value: '148', label: 'Rooms available near campuses' },
-  { icon: ShieldCheck, value: '34', label: 'Verified property agents' },
-  { icon: Users, value: '412', label: 'Matchable student profiles' },
-]
 
 const steps = [
   {
@@ -69,7 +61,7 @@ export default function LandingPage() {
         <div className="max-w-[1200px] mx-auto px-lg sm:px-2xl h-[76px] flex items-center justify-between gap-2xl">
           <Logo />
           <nav aria-label="Public navigation" className="flex items-center gap-sm sm:gap-md shrink-0">
-            <Link href="/agent" className={`${secondaryBtn} px-lg sm:px-2xl`}>
+            <Link href="/sign-in" className={`${secondaryBtn} px-lg sm:px-2xl`}>
               Sign in
             </Link>
             <Link href="/discover" className={`${primaryBtn} px-lg sm:px-2xl`}>
@@ -150,27 +142,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Trust strip (Day 2: GET /api/v1/stats/public) */}
-        <section className="border-y border-outline bg-surface-elevated">
-          <div className="max-w-[1200px] mx-auto px-lg sm:px-2xl py-2xl">
-            <p className="text-label-md text-on-surface-variant uppercase tracking-wider mb-lg">
-              Live marketplace snapshot
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2xl">
-              {stats.map(({ icon: Icon, value, label }) => (
-                <div key={label} className="flex items-center gap-lg">
-                  <div className="w-12 h-12 rounded-lg bg-mint flex items-center justify-center text-primary">
-                    <Icon className="w-6 h-6" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <p className="text-stat-lg text-on-surface tabular-nums">{value}</p>
-                    <p className="text-body-md text-on-surface-variant">{label}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        <LiveStatsStrip />
 
         {/* How it works */}
         <section className="max-w-[1200px] mx-auto px-lg sm:px-2xl py-4xl">

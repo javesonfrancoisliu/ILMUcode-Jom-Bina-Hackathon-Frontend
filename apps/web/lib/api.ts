@@ -1,61 +1,76 @@
-/**
- * API Client - Single source of truth for all API calls
- * Owned by P3, used by P4
- */
+import { getAuthToken, registerTokenGetter } from './auth.ts'
+
+export { registerTokenGetter }
+
+export interface ApiErrorBody {
+  code: string
+  message: string
+  details?: unknown
+  trace_id?: string
+}
 
 export class ApiError extends Error {
-  constructor(
-    public status: number,
-    public body: {
-      code: string
-      message: string
-      details?: unknown
-      trace_id?: string
-    }
-  ) {
+  status: number
+  body: ApiErrorBody
+
+  constructor(status: number, body: ApiErrorBody) {
     super(body.message)
     this.name = 'ApiError'
+    this.status = status
+    this.body = body
   }
+}
+
+function resolveApiUrl(path: string): string {
+  const rawBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+  const baseUrl = rawBase.replace(/\/+$/, '')
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  return `${baseUrl}/api/v1${normalizedPath}`
 }
 
 export async function api<T>(
   path: string,
   init?: RequestInit & { method?: string }
 ): Promise<T> {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
-  const url = new URL(`/api/v1${path}`, baseUrl)
-
-  // Get token from Clerk (placeholder - P3 will implement)
-  const token = await getToken()
+  const url = resolveApiUrl(path)
+  const token = await getAuthToken()
 
   const headers = new Headers(init?.headers || {})
-  headers.set('Content-Type', 'application/json')
+  if (!headers.has('Content-Type') && !(init?.body instanceof FormData)) {
+    headers.set('Content-Type', 'application/json')
+  }
   if (token) {
     headers.set('Authorization', `Bearer ${token}`)
   }
 
-  const res = await fetch(url.toString(), {
+  const res = await fetch(url, {
     ...init,
     method: init?.method || 'GET',
+    credentials: 'omit',
     headers,
   })
 
-  // Handle non-JSON responses
   const contentType = res.headers.get('content-type')
-  const isJson = contentType?.includes('application/json')
+  const isJson = contentType?.includes('application/json') ?? false
 
   if (!res.ok) {
-    let errorBody = {
+    let errorBody: ApiErrorBody = {
       code: 'UNKNOWN_ERROR',
       message: `HTTP ${res.status}`,
-      trace_id: undefined,
+      trace_id: res.headers.get('x-trace-id') || undefined,
     }
 
     if (isJson) {
       try {
-        errorBody = await res.json()
+        const parsed = (await res.json()) as Partial<ApiErrorBody>
+        errorBody = {
+          code: parsed.code || errorBody.code,
+          message: parsed.message || errorBody.message,
+          details: parsed.details,
+          trace_id: parsed.trace_id || errorBody.trace_id,
+        }
       } catch {
-        // Keep default error body
+        errorBody = { ...errorBody }
       }
     }
 
@@ -70,21 +85,5 @@ export async function api<T>(
     throw new Error(`Expected JSON response, got ${contentType}`)
   }
 
-  return res.json()
+  return res.json() as Promise<T>
 }
-
-/**
- * Get auth token from Clerk
- * Placeholder - P3 will implement using Clerk hooks
- */
-async function getToken(): Promise<string | null> {
-  try {
-    // This will be replaced with Clerk's useAuth hook
-    // For now, return null and let tests use mocked endpoints
-    return null
-  } catch {
-    return null
-  }
-}
-
-export default api

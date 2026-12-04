@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import './globals.css'
+import { Providers } from '@/components/providers/Providers'
+import { isClerkConfigured } from '@/lib/auth'
 
 export const metadata: Metadata = {
   title: 'RentAja',
@@ -16,7 +18,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <Providers clerkEnabled={isClerkConfigured()}>{children}</Providers>
+      </body>
     </html>
   )
 }

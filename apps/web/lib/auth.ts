@@ -1,34 +1,25 @@
-/**
- * Auth Helpers
- * Owned by P3
- * Wraps Clerk authentication
- */
+let tokenGetter: (() => Promise<string | null>) | null = null
 
-/**
- * Get the current user's auth token from Clerk
- * Returns null if not authenticated
- * 
- * This is a placeholder - P3 will implement using Clerk hooks
- */
+export function registerTokenGetter(getter: (() => Promise<string | null>) | null): void {
+  tokenGetter = getter
+}
+
 export async function getAuthToken(): Promise<string | null> {
+  if (!tokenGetter) {
+    return null
+  }
   try {
-    // This will be replaced with actual Clerk integration
-    const token = null
-    return token
+    return await tokenGetter()
   } catch {
     return null
   }
 }
 
-/**
- * Check if user is authenticated
- */
 export async function isAuthenticated(): Promise<boolean> {
   const token = await getAuthToken()
-  return !!token
+  return Boolean(token)
 }
 
-export default {
-  getAuthToken,
-  isAuthenticated,
+export function isClerkConfigured(): boolean {
+  return Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim())
 }
