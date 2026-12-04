@@ -8,11 +8,7 @@ export async function getAuthToken(): Promise<string | null> {
   if (!tokenGetter) {
     return null
   }
-  try {
-    return await tokenGetter()
-  } catch {
-    return null
-  }
+  return tokenGetter()
 }
 
 export async function isAuthenticated(): Promise<boolean> {

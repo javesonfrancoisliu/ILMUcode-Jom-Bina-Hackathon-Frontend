@@ -1,15 +1,15 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { AlertCircle, Search, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { UnitCard } from '@/components/listing/UnitCard'
 import { ApiError, api } from '@/lib/api'
 import { qk } from '@/lib/queries'
-import type { PublicUnitSummary, PublicUnitsPage } from '@/lib/schemas'
+import { PublicUnitsPageSchema, type PublicUnitsPage } from '@/lib/schemas'
 
 const CAMPUS_AREAS = ['Bandar Sunway', 'Subang Jaya', 'Bangsar South', 'Bangi']
 
@@ -44,46 +44,36 @@ function buildUnitsPath(filters: FilterState, cursor: string | null): string {
 export default function DiscoverPage() {
   const [draft, setDraft] = useState<FilterState>(INITIAL_FILTERS)
   const [applied, setApplied] = useState<FilterState>(INITIAL_FILTERS)
-  const [cursor, setCursor] = useState<string | null>(null)
-  const [units, setUnits] = useState<PublicUnitSummary[]>([])
 
   const queryParams = {
     area: applied.area || undefined,
     maxRentRm: applied.maxRentRm || undefined,
     genderPolicy: applied.genderPolicy || undefined,
     availableBefore: applied.availableBefore || undefined,
-    cursor: cursor || undefined,
   }
 
-  const { data, isLoading, isFetching, error, refetch } = useQuery({
+  const {
+    data,
+    isLoading,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    error,
+    refetch,
+  } = useInfiniteQuery({
     queryKey: qk.units.all(queryParams),
-    queryFn: () => api<PublicUnitsPage>(buildUnitsPath(applied, cursor)),
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam }) => {
+      const payload = await api<PublicUnitsPage>(buildUnitsPath(applied, pageParam))
+      return PublicUnitsPageSchema.parse(payload)
+    },
+    getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
   })
 
-  useEffect(() => {
-    if (!data) return
-    if (!cursor) {
-      setUnits(data.data)
-      return
-    }
-    setUnits((prev) => {
-      const seen = new Set(prev.map((u) => u.id))
-      const merged = [...prev]
-      for (const item of data.data) {
-        if (!seen.has(item.id)) merged.push(item)
-      }
-      return merged
-    })
-  }, [data, cursor])
-
-  function applyFilters(next: FilterState) {
-    setCursor(null)
-    setApplied(next)
-  }
+  const units = data?.pages.flatMap((page) => page.data) ?? []
 
   function clearFilters() {
     setDraft(INITIAL_FILTERS)
-    setCursor(null)
     setApplied(INITIAL_FILTERS)
   }
 
@@ -110,11 +100,11 @@ export default function DiscoverPage() {
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          applyFilters(draft)
+          setApplied(draft)
         }}
         className="bg-surface-elevated border border-outline rounded-xl p-xl shadow-card space-y-lg"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-md items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-md items-end">
           <div className="space-y-xs lg:col-span-2">
             <label htmlFor="filter-area" className="text-label-md text-on-surface">
               Area or campus
@@ -163,6 +153,18 @@ export default function DiscoverPage() {
             </select>
           </div>
 
+          <div className="space-y-xs">
+            <label htmlFor="filter-movein" className="text-label-md text-on-surface">
+              Move-in before
+            </label>
+            <Input
+              id="filter-movein"
+              type="date"
+              value={draft.availableBefore}
+              onChange={(e) => setDraft((prev) => ({ ...prev, availableBefore: e.target.value }))}
+            />
+          </div>
+
           <div className="flex gap-sm">
             <Button type="submit" className="flex-1">
               <SlidersHorizontal className="w-4 h-4 mr-xs" />
@@ -185,7 +187,7 @@ export default function DiscoverPage() {
                 onClick={() => {
                   const next = { ...draft, area: active ? '' : area }
                   setDraft(next)
-                  applyFilters(next)
+                  setApplied(next)
                 }}
                 className={`px-md py-xs rounded-full text-label-sm border transition-colors ${
                   active
@@ -218,7 +220,7 @@ export default function DiscoverPage() {
         </div>
       )}
 
-      {isLoading && units.length === 0 ? (
+      {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2xl">
           {[1, 2, 3, 4, 5, 6].map((n) => (
             <div
@@ -252,14 +254,14 @@ export default function DiscoverPage() {
             ))}
           </div>
 
-          {data?.next_cursor && (
+          {hasNextPage && (
             <div className="flex justify-center">
               <Button
                 variant="secondary"
-                disabled={isFetching}
-                onClick={() => setCursor(data.next_cursor ?? null)}
+                disabled={isFetchingNextPage}
+                onClick={() => fetchNextPage()}
               >
-                {isFetching ? 'Loading more...' : 'Load more rooms'}
+                {isFetchingNextPage ? 'Loading more...' : 'Load more rooms'}
               </Button>
             </div>
           )}

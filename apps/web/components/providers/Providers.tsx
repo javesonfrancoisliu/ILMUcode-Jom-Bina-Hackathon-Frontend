@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, ReactNode, useContext, useEffect, useState } from 'react'
+import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { ClerkProvider, useAuth } from '@clerk/nextjs'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { registerTokenGetter } from '@/lib/auth'
@@ -12,14 +12,37 @@ export function useClerkEnabled(): boolean {
 }
 
 function ClerkTokenSync() {
-  const { getToken } = useAuth()
+  const { getToken, isLoaded } = useAuth()
+  const getTokenRef = useRef(getToken)
+  const isLoadedRef = useRef(isLoaded)
+  const waitersRef = useRef<Array<() => void>>([])
+
+  getTokenRef.current = getToken
+  isLoadedRef.current = isLoaded
+
+  registerTokenGetter(async () => {
+    if (!isLoadedRef.current) {
+      await new Promise<void>((resolve) => {
+        waitersRef.current.push(resolve)
+      })
+    }
+    return getTokenRef.current()
+  })
 
   useEffect(() => {
-    registerTokenGetter(() => getToken())
+    if (isLoaded && waitersRef.current.length > 0) {
+      const pending = waitersRef.current.splice(0, waitersRef.current.length)
+      for (const resolve of pending) {
+        resolve()
+      }
+    }
+  }, [isLoaded])
+
+  useEffect(() => {
     return () => {
       registerTokenGetter(null)
     }
-  }, [getToken])
+  }, [])
 
   return null
 }

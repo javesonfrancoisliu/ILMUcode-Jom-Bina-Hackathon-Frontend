@@ -20,6 +20,9 @@ export default function middleware(req: NextRequest, event: NextFetchEvent) {
       process.env.CLERK_SECRET_KEY?.trim()
   )
   if (!hasClerkKeys) {
+    if (process.env.NODE_ENV === 'production' && isProtectedRoute(req)) {
+      return new NextResponse('Authentication service unavailable', { status: 503 })
+    }
     return NextResponse.next()
   }
   return clerkHandler(req, event)

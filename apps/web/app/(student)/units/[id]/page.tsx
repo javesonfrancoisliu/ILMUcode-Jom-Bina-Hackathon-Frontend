@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -20,7 +20,12 @@ import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
 import { ApiError, api } from '@/lib/api'
 import { qk } from '@/lib/queries'
-import { InquiryCreateSchema, type InquiryOut, type PublicUnitSummary } from '@/lib/schemas'
+import {
+  InquiryCreateSchema,
+  PublicUnitSummarySchema,
+  type InquiryOut,
+  type PublicUnitSummary,
+} from '@/lib/schemas'
 import { formatMoney } from '@/lib/utils'
 
 const POLICY_LABEL: Record<PublicUnitSummary['gender_policy'], string> = {
@@ -37,9 +42,18 @@ export default function UnitDetailPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState<InquiryOut | null>(null)
 
+  useEffect(() => {
+    setSubmitted(null)
+    setFormError(null)
+    setMessage('')
+  }, [unitId])
+
   const { data: unit, isLoading, error, refetch } = useQuery({
     queryKey: qk.units.detail(unitId),
-    queryFn: () => api<PublicUnitSummary>(`/units/${unitId}`),
+    queryFn: async () =>
+      PublicUnitSummarySchema.parse(
+        await api<PublicUnitSummary>(`/units/${encodeURIComponent(unitId)}`)
+      ),
     enabled: Boolean(unitId),
   })
 

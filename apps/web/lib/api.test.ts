@@ -62,3 +62,14 @@ test('api parses backend error envelope into ApiError', async () => {
     globalThis.fetch = originalFetch
   }
 })
+
+test('getAuthToken propagates tokenGetter failures instead of downgrading to anonymous', async () => {
+  registerTokenGetter(async () => {
+    throw new Error('Clerk session unavailable')
+  })
+  try {
+    await assert.rejects(() => getAuthToken(), /Clerk session unavailable/)
+  } finally {
+    registerTokenGetter(null)
+  }
+})

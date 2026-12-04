@@ -4,24 +4,30 @@ import { useQuery } from '@tanstack/react-query'
 import { Building2, ShieldCheck, Sparkles } from 'lucide-react'
 import { api } from '@/lib/api'
 import { qk } from '@/lib/queries'
-import type { PublicStats } from '@/lib/schemas'
+import { PublicStatsSchema, type PublicStats } from '@/lib/schemas'
 
 export function LiveStatsStrip() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: qk.stats.public(),
-    queryFn: () => api<PublicStats>('/stats/public'),
+    queryFn: async () => PublicStatsSchema.parse(await api<PublicStats>('/stats/public')),
     retry: false,
   })
+
+  const formatStat = (value: number | undefined) => {
+    if (isLoading) return '...'
+    if (isError || value === undefined) return '--'
+    return String(value)
+  }
 
   const items = [
     {
       icon: Building2,
-      value: isLoading ? '...' : data ? String(data.units_count) : '0',
+      value: formatStat(data?.units_count),
       label: 'Published rooms near campuses',
     },
     {
       icon: ShieldCheck,
-      value: isLoading ? '...' : data ? String(data.agents_count) : '0',
+      value: formatStat(data?.agents_count),
       label: 'Registered property agents',
     },
     {
