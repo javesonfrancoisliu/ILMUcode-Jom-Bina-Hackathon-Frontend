@@ -33,7 +33,7 @@ const mockRequests = [
     student_name: 'Priya',
     university: 'Sunway University',
     unit: 'Sunset Villa · Room 1',
-    status: 'contacted' as const,
+    status: 'closed' as const,
     created_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
     phone: '+60111222333',
   },
