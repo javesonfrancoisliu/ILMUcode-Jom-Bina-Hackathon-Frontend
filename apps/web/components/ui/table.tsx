@@ -19,7 +19,7 @@ const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn('border-b border-border bg-bg-main', className)} {...props} />
+  <thead ref={ref} className={cn('border-b border-outline bg-surface', className)} {...props} />
 ))
 TableHeader.displayName = 'TableHeader'
 
@@ -37,7 +37,7 @@ const TableFooter = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <tfoot
     ref={ref}
-    className={cn('border-t border-border bg-bg-main font-medium', className)}
+    className={cn('border-t border-outline bg-surface font-medium', className)}
     {...props}
   />
 ))
@@ -49,7 +49,7 @@ const TableRow = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <tr
     ref={ref}
-    className={cn('border-b border-border transition-colors hover:bg-bg-pale-blue data-[state=selected]:bg-bg-pale-blue', className)}
+    className={cn('border-b border-outline transition-colors hover:bg-surface-variant data-[state=selected]:bg-surface-variant', className)}
     {...props}
   />
 ))
@@ -61,7 +61,7 @@ const TableHead = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <th
     ref={ref}
-    className={cn('h-12 px-4 text-left align-middle font-medium text-text-secondary', className)}
+    className={cn('h-12 px-4 text-left align-middle font-medium text-on-surface-variant', className)}
     {...props}
   />
 ))
@@ -73,7 +73,7 @@ const TableCell = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <td
     ref={ref}
-    className={cn('px-4 py-3 align-middle text-text-primary', className)}
+    className={cn('px-4 py-3 align-middle text-on-surface', className)}
     {...props}
   />
 ))

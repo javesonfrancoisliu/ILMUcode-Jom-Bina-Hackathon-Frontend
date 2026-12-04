@@ -78,8 +78,8 @@ export function QuoteSheet({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-h3">Send Quote</CardTitle>
-          <p className="text-sm text-text-secondary mt-2">
+          <CardTitle className="text-title-lg">Send Quote</CardTitle>
+          <p className="text-sm text-on-surface-variant mt-2">
             For {inquiry.student_name} · {inquiry.unit_name}
           </p>
         </CardHeader>

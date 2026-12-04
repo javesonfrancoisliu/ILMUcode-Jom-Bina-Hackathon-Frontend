@@ -39,8 +39,14 @@ const config = {
         
         // Semantic
         'success': '#087E83', // Teal for success
-        'warning': '#F5A623',
-        'error': '#CE283B', // Brand red
+        'warning': '#9A6700', // readable warning text
+        'warning-accent': '#F5A623',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#4A2E00',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDDDA',
+        'on-error-container': '#410002',
         'info': '#087E83',
         
         // Legacy (for compatibility)

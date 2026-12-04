@@ -40,8 +40,8 @@ export default function ListingsModerationPage() {
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-h1 font-display font-bold">Flagged Listings</h1>
-        <p className="text-text-secondary mt-2">
+        <h1 className="font-display text-headline-lg text-on-surface">Flagged Listings</h1>
+        <p className="text-on-surface-variant mt-2">
           {mockFlaggedListings.length} listings require review
         </p>
       </div>
@@ -53,13 +53,13 @@ export default function ListingsModerationPage() {
             <CardContent className="p-6">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">
-                  <h3 className="font-semibold text-text-primary">
+                  <h3 className="font-semibold text-on-surface">
                     {listing.property_name}
                   </h3>
-                  <p className="text-sm text-text-secondary mt-1">
+                  <p className="text-sm text-on-surface-variant mt-1">
                     Agent: {listing.agent_name}
                   </p>
-                  <p className="text-sm text-semantic-warning mt-2">
+                  <p className="text-sm text-warning mt-2">
                     {listing.flag_reason}
                   </p>
                   <div className="flex gap-2 mt-3">

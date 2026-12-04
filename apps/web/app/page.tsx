@@ -85,10 +85,10 @@ export default function LandingPage() {
           <div className="grid grid-cols-12 gap-2xl items-center">
             <div className="col-span-12 lg:col-span-6 flex flex-col gap-2xl">
               <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-on-surface text-balance">
-                Find the room. Find the <em className="italic text-brand-red">roommate</em>. Get the agent.
+                Find the room. Find the <em className="italic text-coral">roommate</em>. Get the agent.
               </h1>
               <p className="text-body-lg text-on-surface-variant max-w-prose text-pretty">
-                Tell Rent<span className="text-brand-red font-semibold">Aja</span> where and how you
+                Tell Rent<span className="text-coral font-semibold">Aja</span> where and how you
                 want to live. Get three room-and-roommate bundles ranked around your budget, campus
                 and lifestyle.
               </p>
@@ -176,7 +176,7 @@ export default function LandingPage() {
         <section className="max-w-[1200px] mx-auto px-lg sm:px-2xl py-4xl">
           <div className="mb-3xl max-w-2xl">
             <h2 className="font-display text-display-md-mobile lg:text-display-md text-on-surface mb-sm">
-              How Rent<em className="italic text-brand-red">Aja</em> works
+              How Rent<em className="italic text-coral">Aja</em> works
             </h2>
             <p className="text-body-lg text-on-surface-variant">
               Three focused steps from preferences to a verified viewing.

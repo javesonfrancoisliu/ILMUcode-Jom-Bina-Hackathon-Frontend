@@ -42,8 +42,8 @@ export default function NewListingPage() {
     <div className="max-w-2xl mx-auto space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-h1 font-display font-bold">New Listing</h1>
-        <p className="text-text-secondary mt-2">Step {step} of 3</p>
+        <h1 className="font-display text-headline-lg text-on-surface">New Listing</h1>
+        <p className="text-on-surface-variant mt-2">Step {step} of 3</p>
       </div>
 
       {/* Progress */}
@@ -52,7 +52,7 @@ export default function NewListingPage() {
           <div
             key={i}
             className={`flex-1 h-1 rounded-full transition-all ${
-              i + 1 <= step ? 'bg-brand-blue' : 'bg-border'
+              i + 1 <= step ? 'bg-primary' : 'bg-border'
             }`}
           />
         ))}
@@ -188,7 +188,7 @@ export default function NewListingPage() {
               </div>
               <div>
                 <Label>Photos (minimum 3, maximum 10)</Label>
-                <div className="mt-2 p-6 border-2 border-dashed border-border rounded-lg text-center text-text-muted">
+                <div className="mt-2 p-6 border-2 border-dashed border-outline rounded-lg text-center text-on-surface-variant/70">
                   <p>Photo uploader coming soon</p>
                   <p className="text-sm">{formData.photos.length} / 10 photos</p>
                 </div>
@@ -200,8 +200,8 @@ export default function NewListingPage() {
 
       {/* Quota Info */}
       {step === 3 && (
-        <div className="bg-bg-pale-blue p-4 rounded-lg">
-          <p className="text-sm text-text-secondary">
+        <div className="bg-surface-variant p-4 rounded-lg">
+          <p className="text-sm text-on-surface-variant">
             This unit will be in your {quota.used + 1}/{quota.limit} slots on the Free plan.
           </p>
         </div>

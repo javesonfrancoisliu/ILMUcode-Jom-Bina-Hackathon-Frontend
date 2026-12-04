@@ -53,9 +53,9 @@ export default function ContactRequestsPage() {
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-h1 font-display font-bold">Contact Requests</h1>
+        <h1 className="font-display text-headline-lg text-on-surface">Contact Requests</h1>
         {newCount > 0 && (
-          <p className="text-semantic-warning mt-1">
+          <p className="text-warning mt-1">
             {newCount} new request{newCount !== 1 ? 's' : ''}
           </p>
         )}

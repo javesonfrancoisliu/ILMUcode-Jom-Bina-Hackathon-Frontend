@@ -32,14 +32,14 @@ export function AgentCard({
           {/* Agent Name with Badge */}
           <div className="flex items-start gap-3">
             <div className="flex-1">
-              <h3 className="text-base font-semibold text-text-primary flex items-center gap-2">
+              <h3 className="text-base font-semibold text-on-surface flex items-center gap-2">
                 {name}
                 {verified && (
-                  <CheckCircle2 className="h-4 w-4 text-semantic-success flex-shrink-0" />
+                  <CheckCircle2 className="h-4 w-4 text-teal flex-shrink-0" />
                 )}
               </h3>
               {agency && (
-                <p className="text-sm text-text-secondary mt-1">{agency}</p>
+                <p className="text-sm text-on-surface-variant mt-1">{agency}</p>
               )}
             </div>
           </div>
@@ -48,15 +48,15 @@ export function AgentCard({
           <div className="space-y-2">
             {ren && (
               <div>
-                <p className="text-xs text-text-muted">License</p>
-                <p className="text-sm font-mono text-text-primary">{ren}</p>
+                <p className="text-xs text-on-surface-variant/70">License</p>
+                <p className="text-sm font-mono text-on-surface">{ren}</p>
               </div>
             )}
 
             {responseTime && (
               <div>
-                <p className="text-xs text-text-muted">Typical Response</p>
-                <p className="text-sm text-text-primary">{responseTime}</p>
+                <p className="text-xs text-on-surface-variant/70">Typical Response</p>
+                <p className="text-sm text-on-surface">{responseTime}</p>
               </div>
             )}
           </div>

@@ -30,9 +30,9 @@ export function StatCards({ stats, isLoading }: StatCardsProps) {
         {Array.from({ length: 4 }).map((_, i) => (
           <Card key={i} className="animate-pulse">
             <CardContent className="p-6">
-              <div className="h-5 w-5 rounded bg-bg-pale-blue mb-2" />
-              <div className="h-3 w-24 rounded bg-bg-pale-blue mb-2" />
-              <div className="h-6 w-20 rounded bg-bg-pale-blue" />
+              <div className="h-5 w-5 rounded bg-surface-variant mb-2" />
+              <div className="h-3 w-24 rounded bg-surface-variant mb-2" />
+              <div className="h-6 w-20 rounded bg-surface-variant" />
             </CardContent>
           </Card>
         ))}
@@ -47,12 +47,12 @@ export function StatCards({ stats, isLoading }: StatCardsProps) {
           <CardContent className="p-6">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-sm text-text-secondary">{card.label}</p>
-                <p className="text-3xl font-bold text-text-primary mt-2">
+                <p className="text-sm text-on-surface-variant">{card.label}</p>
+                <p className="text-3xl font-bold text-on-surface mt-2">
                   {card.value.toLocaleString()}
                 </p>
               </div>
-              <card.icon className="h-5 w-5 text-brand-blue opacity-60" />
+              <card.icon className="h-5 w-5 text-primary opacity-60" />
             </div>
           </CardContent>
         </Card>
