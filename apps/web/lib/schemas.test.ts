@@ -1,7 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  BundleResultSchema,
+  ChatReplyOutSchema,
+  ChatRequestSchema,
+  ContactCardSchema,
   InquiryCreateSchema,
+  MatchRunAcceptedSchema,
   MeOutSchema,
   PublicStatsSchema,
   PublicUnitSummarySchema,
@@ -59,4 +64,56 @@ test('StudentProfileUpdateSchema enforces budget_min <= budget_max and InquiryCr
   )
   const inquiry = InquiryCreateSchema.parse({ unit_id: 'unit-1', intent: 'viewing', message: 'Hi' })
   assert.equal(inquiry.intent, 'viewing')
+})
+
+test('Match, chat, and contact card schemas validate backend contracts without leaking PII in bundles', () => {
+  const accepted = MatchRunAcceptedSchema.parse({
+    run_id: 'run-1',
+    status: 'queued',
+    reused: false,
+  })
+  assert.equal(accepted.run_id, 'run-1')
+
+  const bundle = BundleResultSchema.parse({
+    bundle_id: 'b-1',
+    unit_id: 'u-1',
+    roommate_ids: ['s-1'],
+    unit_fit: 90,
+    roommate_fit: 85,
+    score: 88,
+    band: 'strong',
+    why: 'Within budget and quiet schedule.',
+    tradeoffs: ['No parking'],
+    verify_next: ['Check electricity split'],
+    score_breakdown: { budget: 92, commute: 88 },
+    agent: { name: 'Mei', agency: 'Hana Properties', verified: true, response_time: '< 2h' },
+  })
+  assert.equal('phone' in bundle.agent, false)
+  assert.equal('whatsapp' in bundle.agent, false)
+  assert.equal('email' in bundle.agent, false)
+
+  const chatReq = ChatRequestSchema.parse({ message: 'Which has shorter walk?', session_id: null })
+  assert.equal(chatReq.message, 'Which has shorter walk?')
+
+  const chatReply = ChatReplyOutSchema.parse({
+    session_id: 'cs-1',
+    reply: 'Bundle A is a 6 min walk.',
+    suggestions: ['Compare deposits'],
+    citations: ['u-1'],
+    fallback: false,
+  })
+  assert.equal(chatReply.session_id, 'cs-1')
+
+  const card = ContactCardSchema.parse({
+    request_id: 'cr-1',
+    agent_name: 'Mei',
+    agency: 'Hana Properties',
+    ren: 'REN12345',
+    phone: '+60123456789',
+    whatsapp: '+60123456789',
+    email: 'mei@agent.demo',
+    hours: '9am-6pm',
+    created_at: '2026-12-05T00:00:00Z',
+  })
+  assert.equal(card.request_id, 'cr-1')
 })

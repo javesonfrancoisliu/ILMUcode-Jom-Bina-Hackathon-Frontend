@@ -1,0 +1,737 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Cloud,
+  Sparkles,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { ApiError, api } from '@/lib/api'
+import { qk } from '@/lib/queries'
+import {
+  StudentProfileOutSchema,
+  StudentProfileUpdateSchema,
+  type StudentProfileOut,
+  type StudentProfileUpdate,
+} from '@/lib/schemas'
+import { formatMoney } from '@/lib/utils'
+
+const UNIVERSITIES = [
+  'Sunway University',
+  'Universiti Malaya',
+  'Monash University Malaysia',
+  "Taylor's University",
+  'Universiti Kebangsaan Malaysia (UKM)',
+]
+
+const AMENITY_OPTIONS = [
+  { id: 'wifi', label: 'High-speed Wi-Fi' },
+  { id: 'aircon', label: 'Air conditioning' },
+  { id: 'washing_machine', label: 'Washing machine' },
+  { id: 'study_desk', label: 'Study desk' },
+  { id: 'kitchen', label: 'Shared kitchen' },
+  { id: 'parking', label: 'Parking bay' },
+]
+
+interface FormState {
+  university: string
+  move_in_date: string
+  lease_months: number
+  budget_min_rm: string
+  budget_max_rm: string
+  roommate_gender: 'female' | 'male' | 'any'
+  room_type: string
+  commute_max_minutes: string
+  sleep: 'early_bird' | 'flexible' | 'night_owl'
+  guests: 'rarely' | 'sometimes' | 'often'
+  cleanliness: number
+  smoking: boolean
+  amenities: string[]
+  bio: string
+  matchable: boolean
+}
+
+const DEFAULT_FORM: FormState = {
+  university: 'Sunway University',
+  move_in_date: '',
+  lease_months: 12,
+  budget_min_rm: '650',
+  budget_max_rm: '950',
+  roommate_gender: 'any',
+  room_type: 'single',
+  commute_max_minutes: '25',
+  sleep: 'flexible',
+  guests: 'rarely',
+  cleanliness: 4,
+  smoking: false,
+  amenities: ['wifi', 'aircon'],
+  bio: '',
+  matchable: true,
+}
+
+function fromProfile(profile: StudentProfileOut): FormState {
+  const prefs = profile.prefs || {}
+  const amenities = Array.isArray(prefs.amenities)
+    ? prefs.amenities.filter((item): item is string => typeof item === 'string')
+    : DEFAULT_FORM.amenities
+  const rg = prefs.roommate_gender
+  const roommateGender =
+    rg === 'female' || rg === 'male' || rg === 'any' ? rg : DEFAULT_FORM.roommate_gender
+  const sleepVal = prefs.sleep
+  const sleep =
+    sleepVal === 'early_bird' || sleepVal === 'flexible' || sleepVal === 'night_owl'
+      ? sleepVal
+      : DEFAULT_FORM.sleep
+  const guestsVal = prefs.guests
+  const guests =
+    guestsVal === 'rarely' || guestsVal === 'sometimes' || guestsVal === 'often'
+      ? guestsVal
+      : DEFAULT_FORM.guests
+  const cleanliness =
+    typeof prefs.cleanliness === 'number' && prefs.cleanliness >= 1 && prefs.cleanliness <= 5
+      ? prefs.cleanliness
+      : DEFAULT_FORM.cleanliness
+
+  return {
+    university: profile.university || DEFAULT_FORM.university,
+    move_in_date: profile.move_in_date || '',
+    lease_months: profile.lease_months ?? 12,
+    budget_min_rm:
+      profile.budget_min != null ? String(Math.round(profile.budget_min / 100)) : '650',
+    budget_max_rm:
+      profile.budget_max != null ? String(Math.round(profile.budget_max / 100)) : '950',
+    roommate_gender: roommateGender,
+    room_type: typeof prefs.room_type === 'string' ? prefs.room_type : 'single',
+    commute_max_minutes:
+      typeof prefs.commute_max_minutes === 'number'
+        ? String(prefs.commute_max_minutes)
+        : '25',
+    sleep,
+    guests,
+    cleanliness,
+    smoking: typeof prefs.smoking === 'boolean' ? prefs.smoking : false,
+    amenities,
+    bio: profile.bio || '',
+    matchable: profile.matchable,
+  }
+}
+
+export default function StudentOnboardingPage() {
+  const router = useRouter()
+  const queryClient = useQueryClient()
+  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const [form, setForm] = useState<FormState>(DEFAULT_FORM)
+  const [hydrated, setHydrated] = useState(false)
+  const [errorText, setErrorText] = useState<string | null>(null)
+  const [savedAt, setSavedAt] = useState<string | null>(null)
+
+  const { data: profile, isLoading, error, refetch } = useQuery({
+    queryKey: qk.student.profile(),
+    queryFn: async () =>
+      StudentProfileOutSchema.parse(await api<StudentProfileOut>('/me/profile')),
+  })
+
+  useEffect(() => {
+    if (profile && !hydrated) {
+      setForm(fromProfile(profile))
+      setHydrated(true)
+    }
+  }, [profile, hydrated])
+
+  const saveMutation = useMutation({
+    mutationFn: (payload: StudentProfileUpdate) =>
+      api<StudentProfileOut>('/me/profile', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(qk.student.profile(), updated)
+      setSavedAt(new Date().toLocaleTimeString())
+      setErrorText(null)
+    },
+    onError: (err) => {
+      if (err instanceof ApiError) {
+        setErrorText(
+          err.body.trace_id
+            ? `${err.body.message} (Trace ID: ${err.body.trace_id})`
+            : err.body.message
+        )
+        return
+      }
+      setErrorText('Unable to save student preferences.')
+    },
+  })
+
+  function buildPayload(): StudentProfileUpdate | null {
+    const minRm = Number(form.budget_min_rm)
+    const maxRm = Number(form.budget_max_rm)
+    if (!Number.isFinite(minRm) || minRm <= 0 || !Number.isFinite(maxRm) || maxRm <= 0) {
+      setErrorText('Enter positive RM amounts for minimum and maximum budget.')
+      return null
+    }
+    if (!form.move_in_date) {
+      setErrorText('Select a target move-in date before saving.')
+      return null
+    }
+    const commuteMins = Number(form.commute_max_minutes)
+    const candidate: StudentProfileUpdate = {
+      university: form.university.trim(),
+      budget_min: Math.round(minRm * 100),
+      budget_max: Math.round(maxRm * 100),
+      move_in_date: form.move_in_date,
+      lease_months: form.lease_months,
+      matchable: form.matchable,
+      bio: form.bio.trim() || null,
+      prefs: {
+        roommate_gender: form.roommate_gender,
+        room_type: form.room_type || null,
+        commute_max_minutes: Number.isFinite(commuteMins) && commuteMins > 0 ? commuteMins : 30,
+        sleep: form.sleep,
+        guests: form.guests,
+        cleanliness: form.cleanliness,
+        smoking: form.smoking,
+        amenities: form.amenities,
+      },
+    }
+    const validated = StudentProfileUpdateSchema.safeParse(candidate)
+    if (!validated.success) {
+      setErrorText(validated.error.issues[0]?.message || 'Check your profile values.')
+      return null
+    }
+    setErrorText(null)
+    return validated.data
+  }
+
+  async function handleSave(navigateToMatch: boolean) {
+    const payload = buildPayload()
+    if (!payload) return
+    const updated = await saveMutation.mutateAsync(payload)
+    if (updated && navigateToMatch) {
+      router.push('/match')
+    }
+  }
+
+  function toggleAmenity(id: string) {
+    setForm((prev) => ({
+      ...prev,
+      amenities: prev.amenities.includes(id)
+        ? prev.amenities.filter((item) => item !== id)
+        : [...prev.amenities, id],
+    }))
+  }
+
+  const loadApiError = error instanceof ApiError ? error : null
+
+  return (
+    <div className="max-w-[920px] mx-auto space-y-2xl">
+      <div className="flex flex-wrap items-center justify-between gap-md">
+        <div>
+          <h1 className="font-display text-headline-lg text-on-surface">
+            Student Onboarding
+          </h1>
+          <p className="text-body-md text-on-surface-variant">
+            Tell RentAja your budget, campus, and daily habits to compose three match bundles.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-md">
+          <span
+            role="status"
+            className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-mint text-on-mint text-label-md"
+          >
+            <Cloud className="w-4 h-4" aria-hidden="true" />
+            {saveMutation.isPending
+              ? 'Saving...'
+              : savedAt
+                ? `Saved ${savedAt}`
+                : 'Profile synced'}
+          </span>
+          <Link
+            href="/match"
+            className="inline-flex items-center px-lg py-sm rounded-lg border border-outline bg-surface-elevated text-label-md hover:bg-surface-variant"
+          >
+            Match Studio
+          </Link>
+        </div>
+      </div>
+
+      {error && (
+        <div className="bg-error-container border border-error/30 rounded-xl p-xl flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+          <div className="flex items-start gap-md text-on-error-container">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-title-md">Unable to load your student profile</p>
+              <p className="text-body-sm">
+                {loadApiError
+                  ? `${loadApiError.body.message}${loadApiError.body.trace_id ? ` (Trace ID: ${loadApiError.body.trace_id})` : ''}`
+                  : 'Sign in with a student account and confirm the backend API is running.'}
+              </p>
+            </div>
+          </div>
+          <Button variant="outline" onClick={() => refetch()}>
+            Retry
+          </Button>
+        </div>
+      )}
+
+      <nav aria-label="Onboarding steps" className="grid grid-cols-1 sm:grid-cols-3 gap-md">
+        {[
+          { id: 1 as const, label: 'Housing needs' },
+          { id: 2 as const, label: 'Lifestyle compatibility' },
+          { id: 3 as const, label: 'Visibility & review' },
+        ].map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setStep(item.id)}
+            className={`text-left p-lg rounded-xl bg-surface-elevated flex items-center gap-md transition-colors ${
+              step === item.id ? 'border-2 border-primary' : 'border border-outline'
+            }`}
+          >
+            <span
+              className={`w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-label-lg shrink-0 ${
+                step === item.id ? 'bg-primary text-on-primary' : 'bg-mint text-on-mint'
+              }`}
+            >
+              {item.id}
+            </span>
+            <div>
+              <p className="text-label-sm text-on-surface-variant">Step {item.id}</p>
+              <p className="text-title-md text-on-surface">{item.label}</p>
+            </div>
+          </button>
+        ))}
+      </nav>
+
+      {isLoading ? (
+        <div className="bg-surface-elevated border border-outline rounded-xl p-3xl animate-pulse space-y-lg">
+          <div className="h-7 bg-surface-variant rounded w-1/2" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-lg">
+            <div className="h-12 bg-surface-variant rounded" />
+            <div className="h-12 bg-surface-variant rounded" />
+            <div className="h-12 bg-surface-variant rounded" />
+            <div className="h-12 bg-surface-variant rounded" />
+          </div>
+        </div>
+      ) : (
+        <section className="bg-surface-elevated border border-outline rounded-xl p-2xl sm:p-3xl shadow-card space-y-2xl">
+          {step === 1 && (
+            <>
+              <div>
+                <h2 className="font-display text-headline-lg text-on-surface">
+                  Where and when do you need a room?
+                </h2>
+                <p className="text-body-md text-on-surface-variant mt-xs">
+                  Monthly budget values are saved in integer sen on the API.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-xl">
+                <div className="space-y-xs">
+                  <label htmlFor="ob-uni" className="text-label-md text-on-surface">
+                    University
+                  </label>
+                  <select
+                    id="ob-uni"
+                    value={form.university}
+                    onChange={(e) => setForm((prev) => ({ ...prev, university: e.target.value }))}
+                    className="flex h-11 w-full rounded-md border border-outline bg-surface-elevated px-md text-body-md text-on-surface"
+                  >
+                    {UNIVERSITIES.map((uni) => (
+                      <option key={uni} value={uni}>
+                        {uni}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-xs">
+                  <label htmlFor="ob-room-type" className="text-label-md text-on-surface">
+                    Preferred room type
+                  </label>
+                  <select
+                    id="ob-room-type"
+                    value={form.room_type}
+                    onChange={(e) => setForm((prev) => ({ ...prev, room_type: e.target.value }))}
+                    className="flex h-11 w-full rounded-md border border-outline bg-surface-elevated px-md text-body-md text-on-surface"
+                  >
+                    <option value="single">Single room</option>
+                    <option value="master">Master room</option>
+                    <option value="middle">Middle room</option>
+                    <option value="shared">Shared room</option>
+                  </select>
+                </div>
+
+                <div className="space-y-xs">
+                  <label htmlFor="ob-movein" className="text-label-md text-on-surface">
+                    Move-in date
+                  </label>
+                  <Input
+                    id="ob-movein"
+                    type="date"
+                    value={form.move_in_date}
+                    onChange={(e) => setForm((prev) => ({ ...prev, move_in_date: e.target.value }))}
+                  />
+                </div>
+
+                <div className="space-y-xs">
+                  <label htmlFor="ob-lease" className="text-label-md text-on-surface">
+                    Lease length (months)
+                  </label>
+                  <select
+                    id="ob-lease"
+                    value={form.lease_months}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, lease_months: Number(e.target.value) }))
+                    }
+                    className="flex h-11 w-full rounded-md border border-outline bg-surface-elevated px-md text-body-md text-on-surface"
+                  >
+                    <option value={6}>6 months</option>
+                    <option value={12}>12 months</option>
+                    <option value={24}>24 months</option>
+                  </select>
+                </div>
+
+                <div className="space-y-xs">
+                  <label htmlFor="ob-min" className="text-label-md text-on-surface">
+                    Minimum monthly budget (RM)
+                  </label>
+                  <Input
+                    id="ob-min"
+                    type="number"
+                    min={100}
+                    step={50}
+                    value={form.budget_min_rm}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, budget_min_rm: e.target.value }))
+                    }
+                  />
+                </div>
+
+                <div className="space-y-xs">
+                  <label htmlFor="ob-max" className="text-label-md text-on-surface">
+                    Maximum monthly budget (RM)
+                  </label>
+                  <Input
+                    id="ob-max"
+                    type="number"
+                    min={100}
+                    step={50}
+                    value={form.budget_max_rm}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, budget_max_rm: e.target.value }))
+                    }
+                  />
+                </div>
+              </div>
+
+              <fieldset className="space-y-sm">
+                <legend className="text-label-md text-on-surface">
+                  Roommate gender preference
+                </legend>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-md">
+                  {[
+                    { value: 'female' as const, label: 'Female' },
+                    { value: 'male' as const, label: 'Male' },
+                    { value: 'any' as const, label: 'No preference' },
+                  ].map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() =>
+                        setForm((prev) => ({ ...prev, roommate_gender: option.value }))
+                      }
+                      className={`min-h-[48px] px-lg rounded-md text-label-lg text-left border transition-colors ${
+                        form.roommate_gender === option.value
+                          ? 'border-2 border-primary bg-mint text-on-mint'
+                          : 'border-outline bg-surface-elevated text-on-surface'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              <div>
+                <h2 className="font-display text-headline-lg text-on-surface">
+                  How do you live day to day?
+                </h2>
+                <p className="text-body-md text-on-surface-variant mt-xs">
+                  Used to score roommate compatibility and surface honest trade-offs.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-xl">
+                <div className="space-y-xs">
+                  <label htmlFor="ob-sleep" className="text-label-md text-on-surface">
+                    Daily schedule
+                  </label>
+                  <select
+                    id="ob-sleep"
+                    value={form.sleep}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        sleep: e.target.value as FormState['sleep'],
+                      }))
+                    }
+                    className="flex h-11 w-full rounded-md border border-outline bg-surface-elevated px-md text-body-md text-on-surface"
+                  >
+                    <option value="early_bird">Early bird</option>
+                    <option value="flexible">Flexible</option>
+                    <option value="night_owl">Night owl</option>
+                  </select>
+                </div>
+
+                <div className="space-y-xs">
+                  <label htmlFor="ob-guests" className="text-label-md text-on-surface">
+                    Guests
+                  </label>
+                  <select
+                    id="ob-guests"
+                    value={form.guests}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        guests: e.target.value as FormState['guests'],
+                      }))
+                    }
+                    className="flex h-11 w-full rounded-md border border-outline bg-surface-elevated px-md text-body-md text-on-surface"
+                  >
+                    <option value="rarely">Rarely</option>
+                    <option value="sometimes">Sometimes</option>
+                    <option value="often">Often</option>
+                  </select>
+                </div>
+
+                <div className="space-y-xs">
+                  <label htmlFor="ob-clean" className="text-label-md text-on-surface">
+                    Cleanliness ({form.cleanliness}/5)
+                  </label>
+                  <input
+                    id="ob-clean"
+                    type="range"
+                    min={1}
+                    max={5}
+                    value={form.cleanliness}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, cleanliness: Number(e.target.value) }))
+                    }
+                    className="w-full accent-primary"
+                  />
+                  <div className="flex justify-between text-body-sm text-on-surface-variant">
+                    <span>1 Relaxed</span>
+                    <span>3 Balanced</span>
+                    <span>5 Very tidy</span>
+                  </div>
+                </div>
+
+                <div className="space-y-xs">
+                  <label htmlFor="ob-commute" className="text-label-md text-on-surface">
+                    Max commute (minutes)
+                  </label>
+                  <Input
+                    id="ob-commute"
+                    type="number"
+                    min={5}
+                    max={120}
+                    value={form.commute_max_minutes}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, commute_max_minutes: e.target.value }))
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-sm">
+                <span className="text-label-md text-on-surface">Preferred amenities</span>
+                <div className="flex flex-wrap gap-sm">
+                  {AMENITY_OPTIONS.map((amenity) => {
+                    const active = form.amenities.includes(amenity.id)
+                    return (
+                      <button
+                        key={amenity.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => toggleAmenity(amenity.id)}
+                        className={`min-h-[40px] px-lg rounded-full text-label-md border transition-colors ${
+                          active
+                            ? 'bg-primary text-on-primary border-primary'
+                            : 'bg-surface-elevated text-on-surface border-outline'
+                        }`}
+                      >
+                        {amenity.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <label className="flex items-center gap-md cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.smoking}
+                  onChange={(e) => setForm((prev) => ({ ...prev, smoking: e.target.checked }))}
+                  className="w-5 h-5 rounded text-primary"
+                />
+                <span className="text-body-md text-on-surface">
+                  I smoke or am comfortable living with smokers
+                </span>
+              </label>
+
+              <div className="space-y-xs">
+                <label htmlFor="ob-bio" className="text-label-md text-on-surface">
+                  Short note for matching context (optional)
+                </label>
+                <Textarea
+                  id="ob-bio"
+                  rows={3}
+                  maxLength={2000}
+                  placeholder="Share study routine, dietary preferences, or commute details..."
+                  value={form.bio}
+                  onChange={(e) => setForm((prev) => ({ ...prev, bio: e.target.value }))}
+                />
+              </div>
+            </>
+          )}
+
+          {step === 3 && (
+            <>
+              <div>
+                <h2 className="font-display text-headline-lg text-on-surface">
+                  Visibility and review
+                </h2>
+                <p className="text-body-md text-on-surface-variant mt-xs">
+                  Control whether your masked profile appears as a compatible roommate.
+                </p>
+              </div>
+
+              <label className="rounded-xl bg-mint border border-outline p-xl flex items-start justify-between gap-lg cursor-pointer">
+                <div className="space-y-xs">
+                  <span className="text-title-md text-on-surface block">
+                    Make my masked roommate profile visible to compatible students
+                  </span>
+                  <span className="text-body-md text-on-surface-variant block">
+                    Phone, email, and full identity remain hidden in all match payloads.
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={form.matchable}
+                  onChange={(e) => setForm((prev) => ({ ...prev, matchable: e.target.checked }))}
+                  className="w-6 h-6 rounded text-primary mt-xs shrink-0"
+                />
+              </label>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-lg">
+                <div className="rounded-xl border border-outline p-xl space-y-sm">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-title-md text-on-surface">Housing needs</h3>
+                    <button
+                      type="button"
+                      onClick={() => setStep(1)}
+                      className="text-label-md text-primary hover:underline"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                  <p className="text-body-md text-on-surface-variant">
+                    {form.university} · {form.room_type} room
+                  </p>
+                  <p className="text-body-md text-on-surface-variant tabular-nums">
+                    {formatMoney(Math.round((Number(form.budget_min_rm) || 0) * 100))} to{' '}
+                    {formatMoney(Math.round((Number(form.budget_max_rm) || 0) * 100))}/mo
+                  </p>
+                  <p className="text-body-md text-on-surface-variant">
+                    Move-in {form.move_in_date || 'Not set'} · {form.lease_months} months
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-outline p-xl space-y-sm">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-title-md text-on-surface">Lifestyle</h3>
+                    <button
+                      type="button"
+                      onClick={() => setStep(2)}
+                      className="text-label-md text-primary hover:underline"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                  <p className="text-body-md text-on-surface-variant">
+                    Schedule: {form.sleep.replace('_', ' ')} · Cleanliness {form.cleanliness}/5
+                  </p>
+                  <p className="text-body-md text-on-surface-variant">
+                    Guests: {form.guests} · Smoking: {form.smoking ? 'Yes' : 'No'}
+                  </p>
+                  <p className="text-body-md text-on-surface-variant">
+                    Amenities: {form.amenities.join(', ') || 'None selected'}
+                  </p>
+                </div>
+              </div>
+            </>
+          )}
+
+          {errorText && (
+            <div className="rounded-lg bg-error-container text-on-error-container p-md text-body-sm" role="alert">
+              {errorText}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-md pt-md border-t border-outline-variant">
+            {step > 1 ? (
+              <Button variant="secondary" type="button" onClick={() => setStep((step - 1) as 1 | 2)}>
+                <ArrowLeft className="w-4 h-4 mr-xs" />
+                Back
+              </Button>
+            ) : (
+              <div />
+            )}
+
+            <div className="flex flex-wrap gap-md">
+              <Button
+                type="button"
+                variant="outline"
+                isLoading={saveMutation.isPending}
+                onClick={() => handleSave(false)}
+              >
+                <CheckCircle2 className="w-4 h-4 mr-xs" />
+                Save draft
+              </Button>
+
+              {step < 3 ? (
+                <Button type="button" onClick={() => setStep((step + 1) as 2 | 3)}>
+                  Continue
+                  <ArrowRight className="w-4 h-4 ml-xs" />
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  isLoading={saveMutation.isPending}
+                  onClick={() => handleSave(true)}
+                >
+                  <Sparkles className="w-4 h-4 mr-xs" />
+                  Save &amp; Find my matches
+                </Button>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}
