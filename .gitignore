@@ -39,3 +39,6 @@ yarn-error.log*
 # Misc
 .cache/
 *.pem
+
+# TypeScript build info
+*.tsbuildinfo
