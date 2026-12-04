@@ -7,16 +7,16 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/cn'
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-bg-main transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'bg-brand-blue text-white hover:bg-brand-blue/90 active:bg-brand-blue/80',
-        secondary: 'bg-bg-pale-blue text-brand-blue hover:bg-bg-pale-blue/80 active:bg-bg-pale-blue/60',
-        destructive: 'bg-semantic-error text-white hover:bg-semantic-error/90 active:bg-semantic-error/80',
-        outline: 'border border-border bg-white text-text-primary hover:bg-bg-main active:bg-bg-main',
-        ghost: 'text-text-primary hover:bg-bg-main active:bg-bg-pale-blue',
-        link: 'text-brand-blue underline-offset-4 hover:underline active:text-brand-teal',
+        default: 'bg-primary text-on-primary hover:opacity-90 active:opacity-80',
+        secondary: 'bg-mint text-on-mint border border-outline hover:bg-mint-hover',
+        destructive: 'bg-error text-white hover:opacity-90 active:opacity-80',
+        outline: 'border border-outline bg-surface-elevated text-on-surface hover:bg-surface active:bg-surface-variant',
+        ghost: 'text-on-surface hover:bg-surface active:bg-surface-variant',
+        link: 'text-primary underline-offset-4 hover:underline active:text-secondary',
       },
       size: {
         default: 'h-10 px-4 py-2',

@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { formatMoney, parseMoney } from '@/lib/utils'
+import { parseMoney } from '@/lib/utils'
 
 interface QuoteSheetProps {
   inquiry?: {
@@ -78,8 +78,8 @@ export function QuoteSheet({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-h3">Send Quote</CardTitle>
-          <p className="text-sm text-text-secondary mt-2">
+          <CardTitle className="text-title-lg">Send Quote</CardTitle>
+          <p className="text-sm text-on-surface-variant mt-2">
             For {inquiry.student_name} · {inquiry.unit_name}
           </p>
         </CardHeader>

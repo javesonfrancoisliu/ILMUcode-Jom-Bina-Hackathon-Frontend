@@ -55,12 +55,12 @@ export function VerificationTable({
         <TableBody>
           {Array.from({ length: 3 }).map((_, i) => (
             <TableRow key={i} className="animate-pulse">
-              <TableCell><div className="h-4 w-32 bg-bg-pale-blue rounded" /></TableCell>
-              <TableCell><div className="h-4 w-32 bg-bg-pale-blue rounded" /></TableCell>
-              <TableCell><div className="h-4 w-20 bg-bg-pale-blue rounded" /></TableCell>
-              <TableCell><div className="h-4 w-20 bg-bg-pale-blue rounded" /></TableCell>
-              <TableCell><div className="h-4 w-24 bg-bg-pale-blue rounded" /></TableCell>
-              <TableCell><div className="h-4 w-20 bg-bg-pale-blue rounded float-right" /></TableCell>
+              <TableCell><div className="h-4 w-32 bg-surface-variant rounded" /></TableCell>
+              <TableCell><div className="h-4 w-32 bg-surface-variant rounded" /></TableCell>
+              <TableCell><div className="h-4 w-20 bg-surface-variant rounded" /></TableCell>
+              <TableCell><div className="h-4 w-20 bg-surface-variant rounded" /></TableCell>
+              <TableCell><div className="h-4 w-24 bg-surface-variant rounded" /></TableCell>
+              <TableCell><div className="h-4 w-20 bg-surface-variant rounded float-right" /></TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -71,13 +71,13 @@ export function VerificationTable({
   if (verifications.length === 0) {
     return (
       <div className="text-center py-12">
-        <p className="text-text-secondary">No pending verifications</p>
+        <p className="text-on-surface-variant">No pending verifications</p>
       </div>
     )
   }
 
   return (
-    <div className="border border-border rounded-lg overflow-hidden">
+    <div className="border border-outline rounded-lg overflow-hidden">
       <Table>
         <TableHeader>
           <TableRow>

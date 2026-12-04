@@ -37,9 +37,9 @@ export function InquiryList({
           <Card key={i} className="animate-pulse">
             <CardContent className="p-4">
               <div className="space-y-2">
-                <div className="h-4 w-32 bg-bg-pale-blue rounded" />
-                <div className="h-3 w-24 bg-bg-pale-blue rounded" />
-                <div className="h-3 w-48 bg-bg-pale-blue rounded" />
+                <div className="h-4 w-32 bg-surface-variant rounded" />
+                <div className="h-3 w-24 bg-surface-variant rounded" />
+                <div className="h-3 w-48 bg-surface-variant rounded" />
               </div>
             </CardContent>
           </Card>
@@ -51,7 +51,7 @@ export function InquiryList({
   if (inquiries.length === 0) {
     return (
       <div className="text-center py-12">
-        <p className="text-text-secondary">No inquiries yet</p>
+        <p className="text-on-surface-variant">No inquiries yet</p>
       </div>
     )
   }
@@ -62,7 +62,7 @@ export function InquiryList({
         <Card
           key={inquiry.id}
           className={`cursor-pointer transition-all hover:shadow-md ${
-            selectedId === inquiry.id ? 'ring-2 ring-brand-blue' : ''
+            selectedId === inquiry.id ? 'ring-2 ring-primary' : ''
           }`}
           onClick={() => onSelect?.(inquiry)}
         >
@@ -70,10 +70,10 @@ export function InquiryList({
             <div className="space-y-2">
               <div className="flex items-start justify-between">
                 <div>
-                  <h3 className="font-semibold text-text-primary">
+                  <h3 className="font-semibold text-on-surface">
                     {inquiry.student_name}
                   </h3>
-                  <p className="text-sm text-text-secondary">
+                  <p className="text-sm text-on-surface-variant">
                     {inquiry.unit_name}
                   </p>
                 </div>
@@ -84,11 +84,11 @@ export function InquiryList({
                 )}
               </div>
 
-              <p className="text-sm text-text-secondary line-clamp-2">
+              <p className="text-sm text-on-surface-variant line-clamp-2">
                 {inquiry.message}
               </p>
 
-              <p className="text-xs text-text-muted">
+              <p className="text-xs text-on-surface-variant/70">
                 {formatRelativeTime(inquiry.created_at)}
               </p>
             </div>

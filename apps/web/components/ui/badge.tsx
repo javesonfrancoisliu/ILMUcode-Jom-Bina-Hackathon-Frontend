@@ -3,16 +3,17 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/cn'
 
 const badgeVariants = cva(
-  'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand-blue focus:ring-offset-2',
+  'inline-flex items-center gap-xs rounded-full border px-md py-xs text-label-md whitespace-nowrap transition-colors',
   {
     variants: {
       variant: {
-        default: 'border-brand-blue bg-brand-blue text-white hover:bg-brand-blue/80',
-        secondary: 'border-bg-pale-blue bg-bg-pale-blue text-brand-blue hover:bg-bg-pale-blue/80',
-        destructive: 'border-semantic-error bg-semantic-error text-white hover:bg-semantic-error/80',
-        outline: 'border-border text-text-primary hover:bg-bg-main',
-        success: 'border-semantic-success bg-semantic-success text-white hover:bg-semantic-success/80',
-        warning: 'border-semantic-warning bg-semantic-warning text-white hover:bg-semantic-warning/80',
+        default: 'border-transparent bg-primary text-on-primary',
+        secondary: 'border-transparent bg-mint text-on-mint',
+        destructive: 'border-transparent bg-error-container text-on-error-container',
+        outline: 'border-outline bg-surface-elevated text-on-surface-variant',
+        success: 'border-transparent bg-mint text-primary',
+        warning: 'border-transparent bg-warning-container text-on-warning-container',
+        dark: 'border-transparent bg-charcoal text-on-charcoal',
       },
     },
     defaultVariants: {
@@ -26,9 +27,7 @@ export interface BadgeProps
     VariantProps<typeof badgeVariants> {}
 
 function Badge({ className, variant, ...props }: BadgeProps) {
-  return (
-    <div className={cn(badgeVariants({ variant }), className)} {...props} />
-  )
+  return <div className={cn(badgeVariants({ variant }), className)} {...props} />
 }
 
 export { Badge, badgeVariants }

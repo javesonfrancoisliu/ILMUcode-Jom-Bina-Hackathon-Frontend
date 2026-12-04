@@ -36,9 +36,9 @@ export function ContactInbox({
           <Card key={i} className="animate-pulse">
             <CardContent className="p-4">
               <div className="space-y-2">
-                <div className="h-4 w-32 bg-bg-pale-blue rounded" />
-                <div className="h-3 w-24 bg-bg-pale-blue rounded" />
-                <div className="h-3 w-20 bg-bg-pale-blue rounded" />
+                <div className="h-4 w-32 bg-surface-variant rounded" />
+                <div className="h-3 w-24 bg-surface-variant rounded" />
+                <div className="h-3 w-20 bg-surface-variant rounded" />
               </div>
             </CardContent>
           </Card>
@@ -50,7 +50,7 @@ export function ContactInbox({
   if (requests.length === 0) {
     return (
       <div className="text-center py-12">
-        <p className="text-text-secondary">No contact requests yet</p>
+        <p className="text-on-surface-variant">No contact requests yet</p>
       </div>
     )
   }
@@ -65,23 +65,23 @@ export function ContactInbox({
               <div
                 className={`w-3 h-3 rounded-full flex-shrink-0 mt-1 ${
                   request.status === 'new'
-                    ? 'bg-brand-blue'
-                    : 'bg-semantic-success'
+                    ? 'bg-primary'
+                    : 'bg-mint'
                 }`}
               />
 
               {/* Content */}
               <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-text-primary">
+                <h3 className="font-semibold text-on-surface">
                   {request.student_name}
                 </h3>
-                <p className="text-sm text-text-secondary">
+                <p className="text-sm text-on-surface-variant">
                   {request.university}
                 </p>
-                <p className="text-sm text-text-muted">
+                <p className="text-sm text-on-surface-variant/70">
                   {request.unit}
                 </p>
-                <p className="text-xs text-text-muted mt-1">
+                <p className="text-xs text-on-surface-variant/70 mt-1">
                   {formatRelativeTime(request.created_at)}
                 </p>
               </div>
