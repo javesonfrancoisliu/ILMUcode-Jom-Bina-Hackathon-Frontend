@@ -15,6 +15,24 @@ export function sanitizePhoneDigits(raw: string | null | undefined): string {
   return raw.replace(/[^\d]/g, '')
 }
 
+export function buildTelHref(rawPhone: string | null | undefined): string | null {
+  if (!rawPhone) return null
+  const trimmed = rawPhone.trim()
+  const hasPlus = trimmed.startsWith('+')
+  const digits = sanitizePhoneDigits(trimmed)
+  if (digits.length < 8) return null
+  return `tel:${hasPlus ? `+${digits}` : digits}`
+}
+
+export function buildMailtoHref(rawEmail: string | null | undefined): string | null {
+  if (!rawEmail) return null
+  const trimmed = rawEmail.trim()
+  if (!/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(trimmed)) {
+    return null
+  }
+  return `mailto:${trimmed}`
+}
+
 export function buildWhatsAppHref(
   rawPhone: string | null | undefined,
   unitTitle?: string | null

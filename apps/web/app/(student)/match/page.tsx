@@ -30,9 +30,7 @@ function MatchStudioContent() {
   const [startError, setStartError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (urlRunId) {
-      setRunId(urlRunId)
-    }
+    setRunId(urlRunId)
   }, [urlRunId])
 
   const { data: profile } = useQuery({
@@ -82,8 +80,10 @@ function MatchStudioContent() {
       )
       return MatchRunOutSchema.parse(payload)
     },
-    refetchInterval: (query) =>
-      isActiveMatchStatus(query.state.data?.status) ? 1500 : false,
+    refetchInterval: (query) => {
+      if (query.state.status === 'error') return false
+      return isActiveMatchStatus(query.state.data?.status) ? 1500 : false
+    },
   })
 
   const pollApiError = pollError instanceof ApiError ? pollError : null
@@ -293,7 +293,7 @@ function MatchStudioContent() {
             ))}
           </div>
 
-          <MatchChatPanel runId={run.run_id} />
+          <MatchChatPanel key={run.run_id} runId={run.run_id} />
         </div>
       )}
     </div>

@@ -48,7 +48,7 @@ export default function BundleDetailPage() {
       ),
   })
 
-  const { data: unit } = useQuery({
+  const { data: unit, isError: unitError } = useQuery({
     queryKey: qk.units.detail(bundle?.unit_id || ''),
     enabled: Boolean(bundle?.unit_id),
     queryFn: async () =>
@@ -158,7 +158,7 @@ export default function BundleDetailPage() {
                 </Link>
               </div>
 
-              {unit && (
+              {unit ? (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-md bg-surface rounded-lg p-lg border border-outline">
                   <div>
                     <p className="text-label-md text-on-surface-variant">Monthly rent</p>
@@ -185,7 +185,11 @@ export default function BundleDetailPage() {
                     </p>
                   </div>
                 </div>
-              )}
+              ) : unitError ? (
+                <p className="text-body-sm text-warning" role="status">
+                  Unable to load live room pricing right now. Open the unit page or retry shortly.
+                </p>
+              ) : null}
             </div>
           </section>
 

@@ -148,11 +148,13 @@ export default function StudentOnboardingPage() {
   }, [profile, hydrated])
 
   const saveMutation = useMutation({
-    mutationFn: (payload: StudentProfileUpdate) =>
-      api<StudentProfileOut>('/me/profile', {
-        method: 'PUT',
-        body: JSON.stringify(payload),
-      }),
+    mutationFn: async (payload: StudentProfileUpdate) =>
+      StudentProfileOutSchema.parse(
+        await api<StudentProfileOut>('/me/profile', {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        })
+      ),
     onSuccess: (updated) => {
       queryClient.setQueryData(qk.student.profile(), updated)
       setSavedAt(new Date().toLocaleTimeString())
@@ -214,9 +216,13 @@ export default function StudentOnboardingPage() {
   async function handleSave(navigateToMatch: boolean) {
     const payload = buildPayload()
     if (!payload) return
-    const updated = await saveMutation.mutateAsync(payload)
-    if (updated && navigateToMatch) {
-      router.push('/match')
+    try {
+      const updated = await saveMutation.mutateAsync(payload)
+      if (updated && navigateToMatch) {
+        router.push('/match')
+      }
+    } catch {
+      return
     }
   }
 
@@ -322,7 +328,7 @@ export default function StudentOnboardingPage() {
             <div className="h-12 bg-surface-variant rounded" />
           </div>
         </div>
-      ) : (
+      ) : error ? null : (
         <section className="bg-surface-elevated border border-outline rounded-xl p-2xl sm:p-3xl shadow-card space-y-2xl">
           {step === 1 && (
             <>
@@ -346,6 +352,9 @@ export default function StudentOnboardingPage() {
                     onChange={(e) => setForm((prev) => ({ ...prev, university: e.target.value }))}
                     className="flex h-11 w-full rounded-md border border-outline bg-surface-elevated px-md text-body-md text-on-surface"
                   >
+                    {!UNIVERSITIES.includes(form.university) && form.university && (
+                      <option value={form.university}>{form.university}</option>
+                    )}
                     {UNIVERSITIES.map((uni) => (
                       <option key={uni} value={uni}>
                         {uni}
@@ -395,6 +404,9 @@ export default function StudentOnboardingPage() {
                     }
                     className="flex h-11 w-full rounded-md border border-outline bg-surface-elevated px-md text-body-md text-on-surface"
                   >
+                    {![6, 12, 24].includes(form.lease_months) && (
+                      <option value={form.lease_months}>{form.lease_months} months</option>
+                    )}
                     <option value={6}>6 months</option>
                     <option value={12}>12 months</option>
                     <option value={24}>24 months</option>

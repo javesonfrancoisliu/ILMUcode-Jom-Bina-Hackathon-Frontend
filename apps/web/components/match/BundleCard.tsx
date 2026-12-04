@@ -26,7 +26,7 @@ export function BundleCard({
   bundle: BundleResult
   index: number
 }) {
-  const { data: unit } = useQuery({
+  const { data: unit, isError: unitError } = useQuery({
     queryKey: qk.units.detail(bundle.unit_id),
     queryFn: async () =>
       PublicUnitSummarySchema.parse(
@@ -77,7 +77,11 @@ export function BundleCard({
           </div>
 
           <p className="text-body-sm text-on-surface-variant">
-            {unit ? unit.property.area : 'Matched student unit'} · Unit fit {bundle.unit_fit}%
+            {unit
+              ? `${unit.property.area} · Unit fit ${bundle.unit_fit}%`
+              : unitError
+                ? `Room details unavailable · Unit fit ${bundle.unit_fit}%`
+                : `Matched student unit · Unit fit ${bundle.unit_fit}%`}
           </p>
 
           <div className="flex items-center gap-xs text-body-sm text-on-surface">

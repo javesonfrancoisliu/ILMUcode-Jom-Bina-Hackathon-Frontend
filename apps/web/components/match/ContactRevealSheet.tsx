@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import {
   AlertCircle,
@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
-import { buildWhatsAppHref } from '@/lib/match-helpers'
+import { buildMailtoHref, buildTelHref, buildWhatsAppHref } from '@/lib/match-helpers'
 import { ContactCardSchema, type BundleResult, type ContactCard } from '@/lib/schemas'
 
 export function ContactRevealSheet({
@@ -29,39 +29,34 @@ export function ContactRevealSheet({
   const [sharePhone, setSharePhone] = useState(false)
   const [revealedCard, setRevealedCard] = useState<ContactCard | null>(null)
   const [errorText, setErrorText] = useState<string | null>(null)
+  const activeUnitIdRef = useRef(unitId)
+  activeUnitIdRef.current = unitId
 
   useEffect(() => {
     setRevealedCard(null)
     setErrorText(null)
+    setSharePhone(false)
   }, [unitId])
 
   const revealMutation = useMutation({
-    mutationFn: async (shouldSharePhone: boolean) => {
+    mutationFn: async (vars: { targetUnitId: string; shouldSharePhone: boolean }) => {
       const payload = await api<ContactCard>(
-        `/units/${encodeURIComponent(unitId)}/contact-request`,
+        `/units/${encodeURIComponent(vars.targetUnitId)}/contact-request`,
         {
           method: 'POST',
-          body: JSON.stringify({ share_phone: shouldSharePhone }),
+          body: JSON.stringify({ share_phone: vars.shouldSharePhone }),
         }
       )
-      return ContactCardSchema.parse(payload)
+      return { targetUnitId: vars.targetUnitId, card: ContactCardSchema.parse(payload) }
     },
-    onSuccess: (card) => {
+    onSuccess: ({ targetUnitId, card }) => {
+      if (activeUnitIdRef.current !== targetUnitId) return
       setRevealedCard(card)
       setErrorText(null)
     },
-    onError: (err) => {
+    onError: (err, vars) => {
+      if (activeUnitIdRef.current !== vars.targetUnitId) return
       if (err instanceof ApiError) {
-        if (err.status === 409) {
-          setErrorText(
-            'You already requested contact for this unit within the 30-day cooldown window.'
-          )
-          return
-        }
-        if (err.status === 429) {
-          setErrorText('Daily contact reveal limit reached. Try again tomorrow.')
-          return
-        }
         setErrorText(
           err.body.trace_id
             ? `${err.body.message} (Trace ID: ${err.body.trace_id})`
@@ -73,7 +68,9 @@ export function ContactRevealSheet({
     },
   })
 
+  const telHref = buildTelHref(revealedCard?.phone)
   const whatsappHref = buildWhatsAppHref(revealedCard?.whatsapp, unitTitle)
+  const mailtoHref = buildMailtoHref(revealedCard?.email)
 
   return (
     <div className="bg-surface-elevated border border-outline rounded-xl p-2xl shadow-card space-y-lg sticky top-24">
@@ -145,7 +142,9 @@ export function ContactRevealSheet({
             size="lg"
             className="w-full"
             isLoading={revealMutation.isPending}
-            onClick={() => revealMutation.mutate(sharePhone)}
+            onClick={() =>
+              revealMutation.mutate({ targetUnitId: unitId, shouldSharePhone: sharePhone })
+            }
           >
             Request agent contact
           </Button>
@@ -162,9 +161,9 @@ export function ContactRevealSheet({
           </div>
 
           <div className="space-y-sm">
-            {revealedCard.phone && (
+            {telHref && (
               <a
-                href={`tel:${revealedCard.phone}`}
+                href={telHref}
                 className="w-full inline-flex items-center justify-center gap-sm min-h-[44px] px-lg rounded-lg bg-primary text-on-primary text-label-lg hover:opacity-90"
               >
                 <Phone className="w-4 h-4" aria-hidden="true" />
@@ -184,9 +183,9 @@ export function ContactRevealSheet({
               </a>
             )}
 
-            {revealedCard.email && (
+            {mailtoHref && (
               <a
-                href={`mailto:${revealedCard.email}`}
+                href={mailtoHref}
                 className="w-full inline-flex items-center justify-center gap-sm min-h-[44px] px-lg rounded-lg bg-surface-elevated text-on-surface border border-outline text-label-lg hover:bg-surface-variant"
               >
                 <Mail className="w-4 h-4" aria-hidden="true" />
@@ -194,7 +193,7 @@ export function ContactRevealSheet({
               </a>
             )}
 
-            {!revealedCard.phone && !whatsappHref && !revealedCard.email && (
+            {!telHref && !whatsappHref && !mailtoHref && (
               <p className="text-body-sm text-on-surface-variant">
                 This agent has not enabled direct contact channels yet.
               </p>

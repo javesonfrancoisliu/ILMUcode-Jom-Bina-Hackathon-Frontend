@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { MessageSquare, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -32,29 +32,38 @@ export function MatchChatPanel({ runId }: { runId: string }) {
   const [messages, setMessages] = useState<LocalMessage[]>([])
   const [errorText, setErrorText] = useState<string | null>(null)
 
+  useEffect(() => {
+    setSessionId(null)
+    setInput('')
+    setMessages([])
+    setErrorText(null)
+  }, [runId])
+
   const chatMutation = useMutation({
-    mutationFn: async (payload: ChatRequest) => {
+    mutationFn: async (vars: { payload: ChatRequest; targetRunId: string }) => {
       const response = await api<ChatReplyOut>(
-        `/matches/runs/${encodeURIComponent(runId)}/chat`,
+        `/matches/runs/${encodeURIComponent(vars.targetRunId)}/chat`,
         {
           method: 'POST',
-          body: JSON.stringify(payload),
+          body: JSON.stringify(vars.payload),
         }
       )
       return ChatReplyOutSchema.parse(response)
     },
-    onSuccess: (reply) => {
+    onSuccess: (reply, vars) => {
       setSessionId(reply.session_id)
       setMessages((prev) => [
         ...prev,
+        { id: `u-${Date.now()}`, role: 'user', content: vars.payload.message },
         {
-          id: `a-${Date.now()}`,
+          id: `a-${Date.now() + 1}`,
           role: 'assistant',
           content: reply.reply,
           citations: reply.citations,
           suggestions: reply.suggestions,
         },
       ])
+      setInput('')
       setErrorText(null)
     },
     onError: (err) => {
@@ -71,6 +80,7 @@ export function MatchChatPanel({ runId }: { runId: string }) {
   })
 
   function sendPrompt(text: string) {
+    if (chatMutation.isPending) return
     const parsed = ChatRequestSchema.safeParse({
       message: text,
       session_id: sessionId,
@@ -80,12 +90,7 @@ export function MatchChatPanel({ runId }: { runId: string }) {
       return
     }
     setErrorText(null)
-    setMessages((prev) => [
-      ...prev,
-      { id: `u-${Date.now()}`, role: 'user', content: parsed.data.message },
-    ])
-    setInput('')
-    chatMutation.mutate(parsed.data)
+    chatMutation.mutate({ payload: parsed.data, targetRunId: runId })
   }
 
   const latestSuggestions =
@@ -133,7 +138,7 @@ export function MatchChatPanel({ runId }: { runId: string }) {
               type="button"
               disabled={chatMutation.isPending}
               onClick={() => sendPrompt(prompt)}
-              className="px-md py-xs rounded-full bg-surface border border-outline text-label-sm text-on-surface hover:bg-mint transition-colors"
+              className="px-md py-xs rounded-full bg-surface border border-outline text-label-sm text-on-surface hover:bg-mint transition-colors disabled:opacity-50"
             >
               {prompt}
             </button>
@@ -158,6 +163,7 @@ export function MatchChatPanel({ runId }: { runId: string }) {
           placeholder="Ask about rent, deposit, roommates, or commute..."
           value={input}
           maxLength={2000}
+          disabled={chatMutation.isPending}
           onChange={(e) => setInput(e.target.value)}
         />
         <Button type="submit" isLoading={chatMutation.isPending}>
