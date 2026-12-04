@@ -11,7 +11,7 @@ import { QuotaMeter } from '@/components/listing/QuotaMeter'
 import { Card, CardContent } from '@/components/ui/card'
 
 // Mocked inquiries
-const mockInquiries = [
+const mockInquiries: Inquiry[] = [
   {
     id: '1',
     student_name: 'Aina',
@@ -42,8 +42,8 @@ export default function InquiriesPage() {
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-h1 font-display font-bold">Inquiries</h1>
-        <p className="text-text-secondary mt-1">
+        <h1 className="font-display text-headline-lg text-on-surface">Inquiries</h1>
+        <p className="text-on-surface-variant mt-1">
           {mockInquiries.length} new inquiries
         </p>
       </div>
@@ -51,7 +51,7 @@ export default function InquiriesPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Inquiries List */}
         <div className="lg:col-span-1">
-          <h2 className="text-h3 font-display font-semibold mb-4">Messages</h2>
+          <h2 className="text-title-lg mb-4">Messages</h2>
           <InquiryList
             inquiries={mockInquiries}
             selectedId={selectedInquiry?.id}
@@ -66,19 +66,19 @@ export default function InquiriesPage() {
               {/* Inquiry Details */}
               <Card>
                 <CardContent className="p-6">
-                  <h3 className="text-h3 font-display font-semibold mb-4">
+                  <h3 className="text-title-lg mb-4">
                     {selectedInquiry.unit_name}
                   </h3>
                   <div className="space-y-4">
                     <div>
-                      <p className="text-sm text-text-secondary">From</p>
-                      <p className="text-base font-medium text-text-primary">
+                      <p className="text-sm text-on-surface-variant">From</p>
+                      <p className="text-base font-medium text-on-surface">
                         {selectedInquiry.student_name}
                       </p>
                     </div>
                     <div>
-                      <p className="text-sm text-text-secondary">Message</p>
-                      <p className="text-base text-text-primary mt-2">
+                      <p className="text-sm text-on-surface-variant">Message</p>
+                      <p className="text-base text-on-surface mt-2">
                         {selectedInquiry.message}
                       </p>
                     </div>
@@ -88,14 +88,11 @@ export default function InquiriesPage() {
 
               {/* Quota & Send Button */}
               <div className="space-y-4">
-                <h3 className="text-h3 font-display font-semibold">Send a Quote</h3>
-                <QuotaMeter
-                  listings={{ used: 0, limit: 0 }}
-                  quotes={quota}
-                />
+                <h3 className="text-title-lg">Send a Quote</h3>
+                <QuotaMeter quotes={quota} />
                 <button
                   onClick={() => setShowQuoteSheet(true)}
-                  className="w-full bg-brand-blue text-white font-medium py-2 rounded-md hover:bg-brand-blue/90 transition-colors"
+                  className="w-full min-h-[48px] rounded-lg bg-primary text-on-primary text-label-lg hover:opacity-90 transition-opacity duration-state-change"
                 >
                   Send Quote ({quota.limit - quota.used} remaining)
                 </button>

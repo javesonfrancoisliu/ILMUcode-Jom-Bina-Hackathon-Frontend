@@ -7,12 +7,12 @@ export default function DiscoverPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-h1 font-display font-bold">Discover Rooms</h1>
-        <p className="text-text-secondary mt-2">Browse available student accommodations</p>
+        <h1 className="font-display text-headline-lg text-on-surface">Discover Rooms</h1>
+        <p className="text-on-surface-variant mt-2">Browse available student accommodations</p>
       </div>
       
       <div className="text-center py-16">
-        <p className="text-text-secondary">P3: Discover page implementation</p>
+        <p className="text-on-surface-variant">P3: Discover page implementation</p>
       </div>
     </div>
   )

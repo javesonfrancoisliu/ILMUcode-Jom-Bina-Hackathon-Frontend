@@ -33,14 +33,14 @@ const mockRequests = [
     student_name: 'Priya',
     university: 'Sunway University',
     unit: 'Sunset Villa · Room 1',
-    status: 'closed' as const,
+    status: 'contacted' as const,
     created_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
     phone: '+60111222333',
   },
 ]
 
 export default function ContactRequestsPage() {
-  const [status, setStatus] = useState<'all' | 'new' | 'contacted' | 'closed'>('all')
+  const [status, setStatus] = useState<'all' | 'new' | 'contacted'>('all')
 
   const filteredRequests =
     status === 'all'
@@ -53,9 +53,9 @@ export default function ContactRequestsPage() {
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-h1 font-display font-bold">Contact Requests</h1>
+        <h1 className="font-display text-headline-lg text-on-surface">Contact Requests</h1>
         {newCount > 0 && (
-          <p className="text-semantic-warning mt-1">
+          <p className="text-warning mt-1">
             {newCount} new request{newCount !== 1 ? 's' : ''}
           </p>
         )}
@@ -68,9 +68,6 @@ export default function ContactRequestsPage() {
           <TabsTrigger value="new">New ({newCount})</TabsTrigger>
           <TabsTrigger value="contacted">
             Contacted ({mockRequests.filter(r => r.status === 'contacted').length})
-          </TabsTrigger>
-          <TabsTrigger value="closed">
-            Closed ({mockRequests.filter(r => r.status === 'closed').length})
           </TabsTrigger>
         </TabsList>
       </Tabs>

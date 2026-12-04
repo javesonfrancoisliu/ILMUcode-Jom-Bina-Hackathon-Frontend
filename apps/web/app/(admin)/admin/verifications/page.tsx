@@ -36,8 +36,8 @@ export default function VerificationsPage() {
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-h1 font-display font-bold">Agent Verifications</h1>
-        <p className="text-text-secondary mt-2">
+        <h1 className="font-display text-headline-lg text-on-surface">Agent Verifications</h1>
+        <p className="text-on-surface-variant mt-2">
           {mockVerifications.length} pending verification{mockVerifications.length !== 1 ? 's' : ''}
         </p>
       </div>
