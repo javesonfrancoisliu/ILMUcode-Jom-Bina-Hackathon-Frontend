@@ -13,7 +13,7 @@ export default function LandingPage() {
         <div className="container-safe py-4 flex items-center justify-between">
           <div className="text-h2 font-display font-bold text-brand-blue">RentAja</div>
           <div className="flex gap-4">
-            <Link href="/student/discover">
+            <Link href="/discover">
               <Button variant="outline">Sign In</Button>
             </Link>
             <Link href="/agent">
@@ -36,7 +36,7 @@ export default function LandingPage() {
         </p>
 
         <div className="flex gap-4 justify-center flex-wrap">
-          <Link href="/student/discover">
+          <Link href="/discover">
             <Button size="lg" className="gap-2">
               🎓 Find a Room
             </Button>
