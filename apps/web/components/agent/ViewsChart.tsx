@@ -142,7 +142,7 @@ export function ViewsChart() {
     const dates = unitsInScope[0]?.points.map((p) => p.date) ?? []
     return dates.map((date, i) => {
       const row: Record<string, string | number> = { date }
-      for (const s of series) row[s.key] = s.units.reduce((sum, u) => sum + u.points[i].views, 0)
+      for (const s of series) row[s.key] = s.units.reduce((sum, u) => sum + (u.points[i]?.views ?? 0), 0)
       return row
     })
   }, [unitsInScope, series])
