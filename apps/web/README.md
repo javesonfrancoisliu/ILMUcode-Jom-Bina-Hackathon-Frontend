@@ -78,7 +78,8 @@ See `tailwind.config.ts` for the full token system.
 ## 📋 Pages
 
 ### Public
-- `/` - Landing page
+- `/` - Landing page with live stats strip
+- `/sign-in`, `/sign-up` - Clerk auth routes (`middleware.ts` protects `/onboarding`, `/match`, `/agent`, `/admin`)
 
 ### Agent (P4 owns)
 - `/agent` - Dashboard
@@ -93,8 +94,9 @@ See `tailwind.config.ts` for the full token system.
 - `/admin/listings` - Flagged listings moderation
 
 ### Student (P3 owns)
-- `/discover` - Browse rooms
-- `/match` - AI-powered matches
+- `/discover` - Browse and filter live rooms (`GET /api/v1/units`)
+- `/units/[id]` - Room detail and student inquiry form (`GET /api/v1/units/{id}`, `POST /api/v1/inquiries`)
+- `/match` - AI-powered matches (Stage 3)
 - `/inbox` - Messages
 
 ## 🤝 Collaboration
@@ -120,6 +122,7 @@ See `tailwind.config.ts` for the full token system.
 npm run build      # Production build
 npm run lint       # ESLint
 npm run type-check # TypeScript check
+node --test lib/api.test.ts lib/schemas.test.ts # API and schema unit tests
 ```
 
 ## 📚 Documentation

@@ -3,9 +3,9 @@
 import { ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, X, LogOut } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { AuthStatusButton } from '@/components/auth/AuthStatusButton'
 import { Logo } from '@/components/layout/Logo'
 
 interface AppShellProps {
@@ -73,10 +73,7 @@ export function AppShell({ children, role = 'public' }: AppShellProps) {
 
           {/* Right side actions */}
           <div className="flex items-center gap-lg">
-            <Button variant="ghost" size="sm" className="hidden sm:inline-flex">
-              <LogOut className="w-4 h-4 mr-sm" />
-              Sign out
-            </Button>
+            <AuthStatusButton />
 
             {/* Mobile menu button */}
             <button

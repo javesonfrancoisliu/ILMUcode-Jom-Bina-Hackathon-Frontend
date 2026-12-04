@@ -14,7 +14,7 @@ Student accommodation marketplace. This repository contains the **frontend** (Ne
 | Type-check (`tsc --noEmit`) | ✅ Passing |
 | Production build (`next build`) | ✅ Passing (all routes prerender) |
 | Dev server | ✅ `npm run dev` → http://localhost:3000 |
-| Real API wiring | ⏳ Pending — pages currently use mock data |
+| Real API wiring | ⏳ Partial — `/`, `/discover`, and `/units/[id]` wired via `lib/api.ts`; agent/admin/match pages pending |
 | Backend (`apps/api`) | ⏳ Not in this repository yet |
 
 ---
@@ -76,10 +76,12 @@ NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=your_preset
 ## Implemented (frontend)
 
 **Public**
-- `/` — landing page
+- `/` — landing page with live `GET /api/v1/stats/public`
+- `/sign-in`, `/sign-up` — Clerk authentication pages (`middleware.ts` protects `/onboarding`, `/match`, `/agent`, `/admin`)
 
 **Student**
-- `/discover` — room discovery grid
+- `/discover` — live room discovery grid with filters and cursor pagination (`GET /api/v1/units`)
+- `/units/[id]` — room detail and inquiry submission (`GET /api/v1/units/{id}`, `POST /api/v1/inquiries`)
 
 **Agent**
 - `/agent` — dashboard
@@ -115,14 +117,14 @@ Shared: `AppShell`, shadcn/ui primitives, design tokens (`tailwind.config.ts`), 
 - [ ] Student onboarding (`/onboarding/student`)
 - [ ] Match Studio (`/match`) with run polling
 - [ ] Bundle detail (`/match/[bundleId]`)
-- [ ] Unit detail (`/units/[id]`)
+- [x] Unit detail (`/units/[id]`)
 - [ ] Inbox (`/inbox/[threadId]`)
-- [ ] Sign-in route (Clerk) and `middleware.ts` route guards
+- [x] Sign-in route (Clerk) and `middleware.ts` route guards
 - [ ] Agent onboarding / profile and verification
-- [ ] Replace mock data with real API calls through `lib/api.ts`
+- [ ] Replace remaining agent/admin mock data with real API calls through `lib/api.ts`
 
 ### Quality & ops
-- [ ] Unit / integration tests
+- [x] API client and Zod schema unit tests (`node --test apps/web/lib/api.test.ts apps/web/lib/schemas.test.ts`)
 - [ ] CI (lint, type-check, test, build)
 - [ ] Deployment (Vercel web, Render API)
 - [ ] Resolve `npm audit` findings (8 reported: 1 moderate, 7 high)
