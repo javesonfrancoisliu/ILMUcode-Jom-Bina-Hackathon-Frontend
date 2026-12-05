@@ -14,7 +14,7 @@ Student accommodation marketplace. This repository contains the **frontend** (Ne
 | Type-check (`tsc --noEmit`) | ✅ Passing |
 | Production build (`next build`) | ✅ Passing (all routes prerender) |
 | Dev server | ✅ `npm run dev` → http://localhost:3000 |
-| Real API wiring | ⏳ Partial — Public + Student paths (`/`, `/discover`, `/units/[id]`, `/onboarding/student`, `/match`, `/match/[bundleId]`) wired via `lib/api.ts`; agent/admin pages pending |
+| Real API wiring | ✅ Live — Public, Student, Agent (`/agent`, `/agent/profile`, `/agent/listings`, `/agent/listings/new`, `/agent/inquiries`, `/agent/contact-requests`, `/agent/billing`), and Admin (`/admin`, `/admin/verifications`, `/admin/listings`) wired via `lib/api.ts` |
 | Backend (`apps/api`) | ⏳ Not in this repository yet |
 
 ---
@@ -87,17 +87,18 @@ NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=your_preset
 - `/match/[bundleId]` — bundle detail and no-store contact reveal (`GET /api/v1/matches/{bundleId}`, `POST /api/v1/units/{id}/contact-request`)
 
 **Agent**
-- `/agent` — dashboard
-- `/agent/listings` — listings table
-- `/agent/listings/new` — listing wizard
-- `/agent/inquiries` — inquiries & quotes
-- `/agent/contact-requests` — contact inbox
-- `/agent/billing` — plans & upgrade
+- `/agent` — live KPIs, listing/quote quota meters, recent inquiries, and contact requests (`GET /api/v1/me/agent-profile`, `/agent/dashboard`, `/agent/quota`, `/agent/inquiries`, `/agent/contact-requests`)
+- `/agent/profile` — REN verification status and consent-gated contact channel settings (`GET/PATCH /api/v1/me/agent-profile`)
+- `/agent/listings` — agent listings table, inline details/photo edit, publish action, and `402` quota modal (`GET /api/v1/agent/units`, `PATCH /api/v1/units/{id}`, `POST /api/v1/units/{id}/photos`, `POST /api/v1/units/{id}/publish`)
+- `/agent/listings/new` — 3-step property/unit wizard with unsigned Cloudinary uploader and publish flow (`POST /api/v1/properties`, `POST /api/v1/units`, `POST /api/v1/units/{id}/photos`, `POST /api/v1/units/{id}/publish`)
+- `/agent/inquiries` — live student inquiries inbox and `QuoteSheet` (`GET /api/v1/agent/inquiries`, `POST /api/v1/inquiries/{id}/quotes`)
+- `/agent/contact-requests` — student contact reveal inbox with call/WhatsApp links and status actions (`GET /api/v1/agent/contact-requests`, `POST /api/v1/agent/contact-requests/{id}/status`)
+- `/agent/billing` — live plan limits and quote allowance (`GET /api/v1/billing/plan`, `GET /api/v1/agent/quota`)
 
 **Admin**
-- `/admin` — dashboard
-- `/admin/verifications` — agent verification queue
-- `/admin/listings` — flagged listing moderation
+- `/admin` — live pending verification count, verified agents count, and moderation overview
+- `/admin/verifications` — approve/reject REN agent verifications (`GET/PATCH /api/v1/admin/verifications`)
+- `/admin/listings` — publish, pause, and archive moderation actions (`GET/PATCH /api/v1/admin/listings`)
 
 Shared: `AppShell`, shadcn/ui primitives, design tokens (`tailwind.config.ts`), and `lib/api.ts` / `lib/queries.ts` / `lib/schemas.ts` helpers.
 

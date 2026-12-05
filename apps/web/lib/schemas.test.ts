@@ -1,15 +1,27 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  AdminListingOutSchema,
+  AgentDashboardOutSchema,
+  AgentInquiryOutSchema,
+  AgentProfileOutSchema,
+  AgentQuotaOutSchema,
+  AgentUnitOutSchema,
+  AgentVerificationOutSchema,
+  BillingPlanOutSchema,
   BundleResultSchema,
   ChatReplyOutSchema,
   ChatRequestSchema,
   ContactCardSchema,
+  ContactRequestOutSchema,
   InquiryCreateSchema,
   MatchRunAcceptedSchema,
   MeOutSchema,
   PublicStatsSchema,
   PublicUnitSummarySchema,
+  PublishUnitOutSchema,
+  QuoteCreateSchema,
+  QuoteOutSchema,
   StudentProfileUpdateSchema,
 } from './schemas.ts'
 
@@ -116,4 +128,151 @@ test('Match, chat, and contact card schemas validate backend contracts without l
     created_at: '2026-12-05T00:00:00Z',
   })
   assert.equal(card.request_id, 'cr-1')
+})
+
+test('Agent and Admin contract schemas validate backend payloads', () => {
+  const profile = AgentProfileOutSchema.parse({
+    user_id: 'usr-agent-1',
+    display_name: 'Mei Tan',
+    agency_name: 'Hana Properties',
+    ren_number: 'REN12345',
+    phone: '+60123456789',
+    whatsapp: '+60123456789',
+    office_hours: '9am-6pm',
+    phone_enabled: true,
+    whatsapp_enabled: true,
+    email_enabled: true,
+    contact_enabled: true,
+    verified_at: '2026-12-05T00:00:00Z',
+    response_time_minutes: 15,
+    updated_at: '2026-12-05T00:00:00Z',
+  })
+  assert.equal(profile.ren_number, 'REN12345')
+
+  const dashboard = AgentDashboardOutSchema.parse({
+    published_count: 3,
+    draft_count: 1,
+    listing_limit: 5,
+  })
+  assert.equal(dashboard.listing_limit, 5)
+
+  const unit = AgentUnitOutSchema.parse({
+    id: 'uni-1',
+    property_id: 'prp-1',
+    title: 'Room 3',
+    rent_sen: 68000,
+    deposit_months: 2,
+    available_from: '2026-12-15',
+    min_lease_months: 12,
+    gender_policy: 'any',
+    room_type: 'middle',
+    status: 'draft',
+    amenities: ['wifi'],
+    photos: [{ id: 'pho-1', unit_id: 'uni-1', url: 'https://res.cloudinary.com/demo/image/upload/1.jpg', position: 0 }],
+    created_at: '2026-12-05T00:00:00Z',
+    public_address: 'Jalan Lagoon Selatan',
+    area: 'Bandar Sunway',
+  })
+  assert.equal(unit.status, 'draft')
+
+  const published = PublishUnitOutSchema.parse({
+    status: 'published',
+    used: 4,
+    limit: 5,
+  })
+  assert.equal(published.used, 4)
+
+  const inquiry = AgentInquiryOutSchema.parse({
+    inquiry_id: 'inq-1',
+    unit_id: 'uni-1',
+    unit_title: 'Room 3',
+    rent_sen: 68000,
+    student_id: 'stu-1',
+    student_name: 'Aina',
+    student_university: 'Sunway University',
+    intent: 'viewing',
+    message: 'Is this room available in January?',
+    status: 'open',
+    created_at: '2026-12-05T00:00:00Z',
+    quote_id: null,
+    quote_status: null,
+  })
+  assert.equal(inquiry.status, 'open')
+
+  const quota = AgentQuotaOutSchema.parse({
+    plan_id: 'free',
+    quote_allowance: 10,
+    credits_used: 3,
+    credits_remaining: 7,
+  })
+  assert.equal(quota.credits_remaining, 7)
+
+  const quoteReq = QuoteCreateSchema.parse({
+    rent_sen: 68000,
+    deposit_sen: 136000,
+    move_in: '2026-12-15',
+    includes: ['wifi', 'utilities'],
+    expires_in_hours: 72,
+    note: 'Includes high speed WiFi',
+  })
+  assert.equal(quoteReq.rent_sen, 68000)
+
+  const quoteOut = QuoteOutSchema.parse({
+    quote_id: 'quo-1',
+    inquiry_id: 'inq-1',
+    status: 'sent',
+    rent_sen: 68000,
+    deposit_sen: 136000,
+    move_in: '2026-12-15',
+    includes: ['wifi', 'utilities'],
+    note: 'Includes high speed WiFi',
+    expires_at: '2026-12-08T00:00:00Z',
+    created_at: '2026-12-05T00:00:00Z',
+    credits_remaining: 6,
+  })
+  assert.equal(quoteOut.credits_remaining, 6)
+
+  const contact = ContactRequestOutSchema.parse({
+    request_id: 'ctr-1',
+    status: 'new',
+    unit_id: 'uni-1',
+    unit_title: 'Room 3',
+    rent_sen: 68000,
+    share_phone: true,
+    student_name: 'Aina',
+    student_university: 'Sunway University',
+    student_phone: '+60123456789',
+    created_at: '2026-12-05T00:00:00Z',
+    contacted_at: null,
+    closed_at: null,
+  })
+  assert.equal(contact.share_phone, true)
+
+  const billing = BillingPlanOutSchema.parse({
+    plan_id: 'free',
+    listing_limit: 5,
+    used: 4,
+    quote_allowance: 10,
+  })
+  assert.equal(billing.listing_limit, 5)
+
+  const verification = AgentVerificationOutSchema.parse({
+    user_id: 'usr-agent-1',
+    email: 'mei@agent.demo',
+    display_name: 'Mei Tan',
+    agency_name: 'Hana Properties',
+    ren_number: 'REN12345',
+    verified_at: null,
+  })
+  assert.equal(verification.verified_at, null)
+
+  const adminListing = AdminListingOutSchema.parse({
+    id: 'uni-1',
+    title: 'Room 3',
+    area: 'Bandar Sunway',
+    status: 'published',
+    rent_sen: 68000,
+    agent_id: 'usr-agent-1',
+  })
+  assert.equal(adminListing.area, 'Bandar Sunway')
 })

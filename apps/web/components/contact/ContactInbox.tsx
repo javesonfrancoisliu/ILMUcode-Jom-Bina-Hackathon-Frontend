@@ -1,33 +1,37 @@
-/**
- * ContactInbox - Display agent's contact requests
- * P4 component
- */
+'use client'
 
-import { Card, CardContent } from '@/components/ui/card'
-import { Phone, MessageCircle } from 'lucide-react'
+import { CheckCircle2, MessageCircle, Phone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { formatRelativeTime } from '@/lib/utils'
+import { Card, CardContent } from '@/components/ui/card'
+import { safePhoneHref, safeWhatsappHref } from '@/lib/agent-helpers'
+import { formatMoney, formatRelativeTime } from '@/lib/utils'
 
-interface ContactRequest {
+export interface ContactInboxItem {
   id: string
   student_name: string
   university: string
   unit: string
+  rent_sen: number
   status: 'new' | 'contacted' | 'closed'
   created_at: string
-  phone?: string
+  share_phone: boolean
+  phone?: string | null
 }
 
 interface ContactInboxProps {
-  requests?: ContactRequest[]
+  requests?: ContactInboxItem[]
   isLoading?: boolean
+  updatingId?: string | null
   onMarkContacted?: (id: string) => void
+  onMarkClosed?: (id: string) => void
 }
 
 export function ContactInbox({
   requests = [],
   isLoading = false,
+  updatingId = null,
   onMarkContacted,
+  onMarkClosed,
 }: ContactInboxProps) {
   if (isLoading) {
     return (
@@ -49,81 +53,95 @@ export function ContactInbox({
 
   if (requests.length === 0) {
     return (
-      <div className="text-center py-12">
-        <p className="text-on-surface-variant">No contact requests yet</p>
+      <div className="text-center py-12 rounded-xl border border-dashed border-outline">
+        <p className="text-on-surface-variant">No contact requests in this view</p>
       </div>
     )
   }
 
   return (
     <div className="space-y-3">
-      {requests.map((request) => (
-        <Card key={request.id} className="hover:shadow-md transition-shadow">
-          <CardContent className="p-4">
-            <div className="flex items-start gap-4">
-              {/* Status indicator */}
-              <div
-                className={`w-3 h-3 rounded-full flex-shrink-0 mt-1 ${
-                  request.status === 'new'
-                    ? 'bg-primary'
-                    : 'bg-mint'
-                }`}
-              />
+      {requests.map((request) => {
+        const telHref = safePhoneHref(request.phone)
+        const waHref = safeWhatsappHref(request.phone)
+        const isBusy = updatingId === request.id
 
-              {/* Content */}
-              <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-on-surface">
-                  {request.student_name}
-                </h3>
-                <p className="text-sm text-on-surface-variant">
-                  {request.university}
-                </p>
-                <p className="text-sm text-on-surface-variant/70">
-                  {request.unit}
-                </p>
-                <p className="text-xs text-on-surface-variant/70 mt-1">
-                  {formatRelativeTime(request.created_at)}
-                </p>
-              </div>
+        return (
+          <Card key={request.id} className="hover:shadow-md transition-shadow">
+            <CardContent className="p-4">
+              <div className="flex flex-wrap items-start gap-4">
+                <div
+                  className={`w-3 h-3 rounded-full flex-shrink-0 mt-1.5 ${
+                    request.status === 'new'
+                      ? 'bg-primary'
+                      : request.status === 'contacted'
+                        ? 'bg-mint'
+                        : 'bg-outline'
+                  }`}
+                />
 
-              {/* Actions */}
-              <div className="flex gap-2 flex-shrink-0">
-                {request.phone && (
-                  <>
+                <div className="flex-1 min-w-[200px]">
+                  <h3 className="font-semibold text-on-surface">{request.student_name}</h3>
+                  <p className="text-sm text-on-surface-variant">{request.university}</p>
+                  <p className="text-sm text-on-surface-variant/80">
+                    {request.unit} · {formatMoney(request.rent_sen)}
+                  </p>
+                  <p className="text-xs text-on-surface-variant/70 mt-1">
+                    {formatRelativeTime(request.created_at)}
+                    {!request.share_phone && ' · Student kept phone private'}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2 flex-shrink-0">
+                  {telHref && (
+                    <a
+                      href={telHref}
+                      title="Call student"
+                      aria-label={`Call ${request.student_name}`}
+                      className="inline-flex items-center justify-center rounded-lg border border-outline bg-surface px-3 h-9 text-sm font-medium text-on-surface hover:bg-surface-variant transition-colors"
+                    >
+                      <Phone className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                  )}
+                  {waHref && (
+                    <a
+                      href={waHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="WhatsApp student"
+                      aria-label={`WhatsApp ${request.student_name}`}
+                      className="inline-flex items-center justify-center rounded-lg border border-outline bg-surface px-3 h-9 text-sm font-medium text-on-surface hover:bg-surface-variant transition-colors"
+                    >
+                      <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                  )}
+                  {request.status === 'new' && onMarkContacted && (
+                    <Button
+                      size="sm"
+                      disabled={isBusy}
+                      isLoading={isBusy}
+                      onClick={() => onMarkContacted(request.id)}
+                    >
+                      Mark Contacted
+                    </Button>
+                  )}
+                  {request.status !== 'closed' && onMarkClosed && (
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => window.location.href = `tel:${request.phone}`}
-                      title="Call"
+                      disabled={isBusy}
+                      onClick={() => onMarkClosed(request.id)}
                     >
-                      <Phone className="h-4 w-4" />
+                      <CheckCircle2 className="h-4 w-4 mr-1" aria-hidden="true" />
+                      Close
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        const phone = request.phone!.replace(/\D/g, '')
-                        window.location.href = `https://wa.me/${phone}`
-                      }}
-                      title="WhatsApp"
-                    >
-                      <MessageCircle className="h-4 w-4" />
-                    </Button>
-                  </>
-                )}
-                {request.status === 'new' && (
-                  <Button
-                    size="sm"
-                    onClick={() => onMarkContacted?.(request.id)}
-                  >
-                    Mark Contacted
-                  </Button>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-      ))}
+            </CardContent>
+          </Card>
+        )
+      })}
     </div>
   )
 }

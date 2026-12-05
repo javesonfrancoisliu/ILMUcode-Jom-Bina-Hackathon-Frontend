@@ -1,20 +1,16 @@
-/**
- * InquiryList - Display agent's inquiries
- * P4 component
- */
-
-import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Card, CardContent } from '@/components/ui/card'
 import { formatRelativeTime } from '@/lib/utils'
 
 export interface Inquiry {
   id: string
   student_name: string
+  student_university?: string | null
   unit_name: string
   message: string
   created_at: string
-  match_score?: number
   status?: 'new' | 'responded' | 'closed'
+  quote_status?: string | null
 }
 
 interface InquiryListProps {
@@ -50,7 +46,7 @@ export function InquiryList({
 
   if (inquiries.length === 0) {
     return (
-      <div className="text-center py-12">
+      <div className="text-center py-12 rounded-xl border border-dashed border-outline">
         <p className="text-on-surface-variant">No inquiries yet</p>
       </div>
     )
@@ -68,25 +64,19 @@ export function InquiryList({
         >
           <CardContent className="p-4">
             <div className="space-y-2">
-              <div className="flex items-start justify-between">
+              <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="font-semibold text-on-surface">
-                    {inquiry.student_name}
-                  </h3>
-                  <p className="text-sm text-on-surface-variant">
-                    {inquiry.unit_name}
-                  </p>
+                  <h3 className="font-semibold text-on-surface">{inquiry.student_name}</h3>
+                  <p className="text-sm text-on-surface-variant">{inquiry.unit_name}</p>
                 </div>
-                {inquiry.match_score && (
-                  <Badge variant="secondary">
-                    {inquiry.match_score}% match
+                {inquiry.status && (
+                  <Badge variant={inquiry.status === 'new' ? 'default' : 'secondary'}>
+                    {inquiry.quote_status ? `quote ${inquiry.quote_status}` : inquiry.status}
                   </Badge>
                 )}
               </div>
 
-              <p className="text-sm text-on-surface-variant line-clamp-2">
-                {inquiry.message}
-              </p>
+              <p className="text-sm text-on-surface-variant line-clamp-2">{inquiry.message}</p>
 
               <p className="text-xs text-on-surface-variant/70">
                 {formatRelativeTime(inquiry.created_at)}

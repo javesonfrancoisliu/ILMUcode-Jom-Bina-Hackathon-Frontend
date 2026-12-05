@@ -1,115 +1,216 @@
-/**
- * Agent Inquiries Page
- */
-
 'use client'
 
-import { useState } from 'react'
-import { InquiryList, type Inquiry } from '@/components/agent/InquiryList'
-import { QuoteSheet } from '@/components/agent/QuoteSheet'
-import { QuotaMeter } from '@/components/listing/QuotaMeter'
+import { useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { InquiryList, type Inquiry } from '@/components/agent/InquiryList'
+import { QuoteSheet, type QuoteFormData } from '@/components/agent/QuoteSheet'
+import { QuotaMeter } from '@/components/listing/QuotaMeter'
+import { api } from '@/lib/api'
+import { formatApiErrorMessage } from '@/lib/agent-helpers'
+import { qk } from '@/lib/queries'
+import {
+  AgentInquiriesPageSchema,
+  AgentQuotaOutSchema,
+  QuoteCreateSchema,
+  QuoteOutSchema,
+  type AgentInquiryOut,
+} from '@/lib/schemas'
+import { formatMoney } from '@/lib/utils'
 
-// Mocked inquiries
-const mockInquiries: Inquiry[] = [
-  {
-    id: '1',
-    student_name: 'Aina',
-    unit_name: 'Sunset Villa · Room 3',
-    message: 'Hi, is the room still available for January?',
-    created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-    match_score: 86,
-    status: 'new' as const,
-  },
-  {
-    id: '2',
-    student_name: 'Daniel',
-    unit_name: 'Vista Heights · Room 2',
-    message: 'Can you tell me more about the amenities?',
-    created_at: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(),
-    match_score: 72,
-    status: 'new' as const,
-  },
-]
+function toInquiryCard(item: AgentInquiryOut): Inquiry {
+  return {
+    id: item.inquiry_id,
+    student_name: item.student_name || item.student_id,
+    student_university: item.student_university,
+    unit_name: item.unit_title || item.unit_id,
+    message: item.message || `${item.intent} inquiry`,
+    created_at: item.created_at,
+    status: item.status === 'open' ? 'new' : item.status === 'quoted' ? 'responded' : 'closed',
+    quote_status: item.quote_status,
+  }
+}
 
 export default function InquiriesPage() {
-  const [selectedInquiry, setSelectedInquiry] = useState<Inquiry>(mockInquiries[0])
+  const router = useRouter()
+  const queryClient = useQueryClient()
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [showQuoteSheet, setShowQuoteSheet] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
 
-  const quota = { used: 6, limit: 10 }
+  const inquiriesQuery = useQuery({
+    queryKey: qk.agent.inquiries(),
+    queryFn: async () =>
+      AgentInquiriesPageSchema.parse(await api<unknown>('/agent/inquiries?limit=50')),
+  })
+
+  const quotaQuery = useQuery({
+    queryKey: qk.agent.quota(),
+    queryFn: async () => AgentQuotaOutSchema.parse(await api<unknown>('/agent/quota')),
+  })
+
+  const rawInquiries = useMemo(() => inquiriesQuery.data?.data ?? [], [inquiriesQuery.data])
+  const selectedRaw = useMemo(
+    () =>
+      rawInquiries.find((item) => item.inquiry_id === selectedId) || rawInquiries[0] || null,
+    [rawInquiries, selectedId]
+  )
+
+  const inquiryCards = useMemo(() => rawInquiries.map(toInquiryCard), [rawInquiries])
+
+  const sendQuoteMutation = useMutation({
+    mutationFn: async (payload: QuoteFormData) => {
+      if (!selectedRaw) {
+        throw new Error('Select an inquiry first.')
+      }
+      const validated = QuoteCreateSchema.parse(payload)
+      const data = await api<unknown>(`/inquiries/${selectedRaw.inquiry_id}/quotes`, {
+        method: 'POST',
+        body: JSON.stringify(validated),
+      })
+      return QuoteOutSchema.parse(data)
+    },
+    onSuccess: (quote) => {
+      setNotice(`Quote sent. ${quote.credits_remaining} monthly quote credits remaining.`)
+      queryClient.invalidateQueries({ queryKey: qk.agent.inquiries() })
+      queryClient.invalidateQueries({ queryKey: qk.agent.quota() })
+      queryClient.invalidateQueries({ queryKey: qk.agent.billing() })
+      queryClient.invalidateQueries({ queryKey: qk.agent.dashboard() })
+    },
+  })
+
+  const openCount = rawInquiries.filter((item) => item.status === 'open').length
+  const quota = quotaQuery.data
 
   return (
     <div className="space-y-8">
-      {/* Header */}
       <div>
         <h1 className="font-display text-headline-lg text-on-surface">Inquiries</h1>
-        <p className="text-on-surface-variant mt-1">
-          {mockInquiries.length} new inquiries
-        </p>
+        <p className="text-on-surface-variant mt-1">{openCount} open inquiries</p>
       </div>
 
+      {(inquiriesQuery.error || quotaQuery.error) && (
+        <div role="alert" className="rounded-lg border border-error bg-error-container p-4 text-sm text-error">
+          {formatApiErrorMessage(inquiriesQuery.error || quotaQuery.error)}
+        </div>
+      )}
+
+      {notice && (
+        <div role="status" className="rounded-lg border border-primary/30 bg-mint/40 p-4 text-sm text-primary">
+          {notice}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Inquiries List */}
         <div className="lg:col-span-1">
           <h2 className="text-title-lg mb-4">Messages</h2>
           <InquiryList
-            inquiries={mockInquiries}
-            selectedId={selectedInquiry?.id}
-            onSelect={setSelectedInquiry}
+            inquiries={inquiryCards}
+            isLoading={inquiriesQuery.isLoading}
+            selectedId={selectedRaw?.inquiry_id}
+            onSelect={(item) => {
+              setSelectedId(item.id)
+              setNotice(null)
+            }}
           />
         </div>
 
-        {/* Details */}
         <div className="lg:col-span-2 space-y-6">
-          {selectedInquiry && (
+          {selectedRaw ? (
             <>
-              {/* Inquiry Details */}
               <Card>
-                <CardContent className="p-6">
-                  <h3 className="text-title-lg mb-4">
-                    {selectedInquiry.unit_name}
-                  </h3>
-                  <div className="space-y-4">
+                <CardContent className="p-6 space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <p className="text-sm text-on-surface-variant">From</p>
-                      <p className="text-base font-medium text-on-surface">
-                        {selectedInquiry.student_name}
+                      <h3 className="text-title-lg text-on-surface">
+                        {selectedRaw.unit_title || selectedRaw.unit_id}
+                      </h3>
+                      <p className="text-sm text-on-surface-variant">
+                        Listed at {formatMoney(selectedRaw.rent_sen)}/month
                       </p>
                     </div>
-                    <div>
-                      <p className="text-sm text-on-surface-variant">Message</p>
-                      <p className="text-base text-on-surface mt-2">
-                        {selectedInquiry.message}
-                      </p>
-                    </div>
+                    <Badge variant={selectedRaw.status === 'open' ? 'default' : 'secondary'}>
+                      {selectedRaw.quote_status
+                        ? `Quote ${selectedRaw.quote_status}`
+                        : selectedRaw.status}
+                    </Badge>
+                  </div>
+
+                  <div>
+                    <p className="text-sm text-on-surface-variant">From</p>
+                    <p className="text-base font-medium text-on-surface">
+                      {selectedRaw.student_name || selectedRaw.student_id}
+                      {selectedRaw.student_university
+                        ? ` · ${selectedRaw.student_university}`
+                        : ''}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-sm text-on-surface-variant">Intent & Message</p>
+                    <p className="text-xs uppercase tracking-wide text-primary font-semibold mt-1">
+                      {selectedRaw.intent}
+                    </p>
+                    <p className="text-base text-on-surface mt-1">
+                      {selectedRaw.message || 'No additional message.'}
+                    </p>
                   </div>
                 </CardContent>
               </Card>
 
-              {/* Quota & Send Button */}
               <div className="space-y-4">
                 <h3 className="text-title-lg">Send a Quote</h3>
-                <QuotaMeter quotes={quota} />
-                <button
+                {quota && (
+                  <QuotaMeter
+                    quotes={{ used: quota.credits_used, limit: quota.quote_allowance }}
+                    onUpgrade={() => router.push('/agent/billing')}
+                  />
+                )}
+                <Button
+                  type="button"
                   onClick={() => setShowQuoteSheet(true)}
-                  className="w-full min-h-[48px] rounded-lg bg-primary text-on-primary text-label-lg hover:opacity-90 transition-opacity duration-state-change"
+                  disabled={
+                    Boolean(selectedRaw.quote_id) ||
+                    (quota !== undefined && quota.credits_remaining <= 0)
+                  }
+                  className="w-full min-h-[48px]"
                 >
-                  Send Quote ({quota.limit - quota.used} remaining)
-                </button>
+                  {selectedRaw.quote_id
+                    ? `Quote already sent (${selectedRaw.quote_status || 'sent'})`
+                    : quota
+                      ? `Send Quote (${quota.credits_remaining} remaining)`
+                      : 'Send Quote'}
+                </Button>
               </div>
             </>
+          ) : (
+            <Card>
+              <CardContent className="p-8 text-center text-on-surface-variant">
+                Select an inquiry to inspect details and send a formal quote.
+              </CardContent>
+            </Card>
           )}
         </div>
       </div>
 
-      {/* Quote Sheet */}
       <QuoteSheet
-        inquiry={selectedInquiry}
+        inquiry={
+          selectedRaw
+            ? {
+                id: selectedRaw.inquiry_id,
+                unit_name: selectedRaw.unit_title || selectedRaw.unit_id,
+                student_name: selectedRaw.student_name || selectedRaw.student_id,
+                default_rent_sen: selectedRaw.rent_sen,
+              }
+            : undefined
+        }
         isOpen={showQuoteSheet}
         onClose={() => setShowQuoteSheet(false)}
         onSubmit={async (data) => {
-          console.log('Quote submitted:', data)
-          setShowQuoteSheet(false)
+          await sendQuoteMutation.mutateAsync(data)
         }}
       />
     </div>

@@ -280,3 +280,285 @@ export const ChatHistoryOutSchema = z.object({
 })
 
 export type ChatHistoryOut = z.infer<typeof ChatHistoryOutSchema>
+
+export const AgentProfileOutSchema = z.object({
+  user_id: z.string(),
+  display_name: z.string().nullable().optional(),
+  agency_name: z.string().nullable().optional(),
+  ren_number: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  whatsapp: z.string().nullable().optional(),
+  office_hours: z.string().nullable().optional(),
+  phone_enabled: z.boolean(),
+  whatsapp_enabled: z.boolean(),
+  email_enabled: z.boolean(),
+  contact_enabled: z.boolean(),
+  verified_at: z.string().nullable().optional(),
+  response_time_minutes: z.number().int().nonnegative(),
+  updated_at: z.string(),
+})
+
+export type AgentProfileOut = z.infer<typeof AgentProfileOutSchema>
+
+export const AgentProfileUpdateSchema = z.object({
+  display_name: z.string().trim().max(120).nullable().optional(),
+  agency_name: z.string().trim().max(160).nullable().optional(),
+  ren_number: z.string().trim().max(40).nullable().optional(),
+  phone: z.string().trim().max(32).nullable().optional(),
+  whatsapp: z.string().trim().max(32).nullable().optional(),
+  office_hours: z.string().trim().max(120).nullable().optional(),
+  phone_enabled: z.boolean().optional(),
+  whatsapp_enabled: z.boolean().optional(),
+  email_enabled: z.boolean().optional(),
+  contact_enabled: z.boolean().optional(),
+  response_time_minutes: z.number().int().min(0).max(10080).optional(),
+})
+
+export type AgentProfileUpdate = z.infer<typeof AgentProfileUpdateSchema>
+
+export const AgentDashboardOutSchema = z.object({
+  published_count: z.number().int().nonnegative(),
+  draft_count: z.number().int().nonnegative(),
+  listing_limit: z.number().int().nonnegative(),
+})
+
+export type AgentDashboardOut = z.infer<typeof AgentDashboardOutSchema>
+
+export const PropertyCreateSchema = z.object({
+  area: z.string().trim().min(1).max(120),
+  public_address: z.string().trim().min(1).max(255),
+  address_private: z.string().trim().min(1).max(255),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+})
+
+export type PropertyCreate = z.infer<typeof PropertyCreateSchema>
+
+export const PropertyOutSchema = z.object({
+  id: z.string(),
+  agent_id: z.string(),
+  area: z.string(),
+  public_address: z.string().nullable().optional(),
+  address_private: z.string().nullable().optional(),
+  lat: z.number().nullable().optional(),
+  lng: z.number().nullable().optional(),
+  verified: z.boolean(),
+  created_at: z.string(),
+})
+
+export type PropertyOut = z.infer<typeof PropertyOutSchema>
+
+export const UnitCreateSchema = z.object({
+  property_id: z.string().min(1).max(48),
+  title: z.string().trim().min(1).max(160),
+  rent_sen: z.number().int().positive(),
+  deposit_months: z.number().int().nonnegative().default(2),
+  available_from: z.string().date('Invalid date'),
+  min_lease_months: z.number().int().min(1).default(12),
+  gender_policy: z.enum(['any', 'female_only', 'male_only']).default('any'),
+  room_type: z.string().trim().max(32).nullable().optional(),
+  amenities: z.array(z.string().trim().min(1).max(64)).max(32).default([]),
+})
+
+export type UnitCreate = z.infer<typeof UnitCreateSchema>
+
+export const UnitUpdateSchema = z.object({
+  title: z.string().trim().min(1).max(160).optional(),
+  rent_sen: z.number().int().positive().optional(),
+  deposit_months: z.number().int().nonnegative().optional(),
+  available_from: z.string().date('Invalid date').optional(),
+  min_lease_months: z.number().int().min(1).optional(),
+  gender_policy: z.enum(['any', 'female_only', 'male_only']).optional(),
+  room_type: z.string().trim().max(32).nullable().optional(),
+  amenities: z.array(z.string().trim().min(1).max(64)).max(32).optional(),
+})
+
+export type UnitUpdate = z.infer<typeof UnitUpdateSchema>
+
+export const UnitOutSchema = z.object({
+  id: z.string(),
+  property_id: z.string(),
+  title: z.string().nullable().optional(),
+  rent_sen: z.number().int().nonnegative(),
+  deposit_months: z.number().int().nonnegative(),
+  available_from: z.string(),
+  min_lease_months: z.number().int().positive(),
+  gender_policy: z.enum(['any', 'female_only', 'male_only']),
+  room_type: z.string().nullable().optional(),
+  status: z.enum(['draft', 'published', 'paused', 'rented', 'archived']),
+  amenities: z.array(z.string()),
+  photos: z.array(PhotoOutSchema),
+  created_at: z.string(),
+})
+
+export type UnitOut = z.infer<typeof UnitOutSchema>
+
+export const AgentUnitOutSchema = UnitOutSchema.extend({
+  public_address: z.string().nullable().optional(),
+  area: z.string(),
+})
+
+export type AgentUnitOut = z.infer<typeof AgentUnitOutSchema>
+
+export const AgentUnitsPageSchema = z.object({
+  data: z.array(AgentUnitOutSchema),
+  next_cursor: z.string().nullable().optional(),
+})
+
+export type AgentUnitsPage = z.infer<typeof AgentUnitsPageSchema>
+
+export const PhotoCreateSchema = z.object({
+  url: z.string().trim().url().max(500),
+  position: z.number().int().nonnegative(),
+})
+
+export const PublishUnitOutSchema = z.object({
+  status: z.literal('published'),
+  used: z.number().int().nonnegative(),
+  limit: z.number().int().nonnegative(),
+})
+
+export type PublishUnitOut = z.infer<typeof PublishUnitOutSchema>
+
+export const AgentInquiryOutSchema = z.object({
+  inquiry_id: z.string(),
+  unit_id: z.string(),
+  unit_title: z.string().nullable().optional(),
+  rent_sen: z.number().int().nonnegative(),
+  student_id: z.string(),
+  student_name: z.string().nullable().optional(),
+  student_university: z.string().nullable().optional(),
+  intent: z.string(),
+  message: z.string().nullable().optional(),
+  status: z.enum(['open', 'quoted', 'closed']),
+  created_at: z.string(),
+  quote_id: z.string().nullable().optional(),
+  quote_status: z.enum(['sent', 'accepted', 'declined', 'expired']).nullable().optional(),
+})
+
+export type AgentInquiryOut = z.infer<typeof AgentInquiryOutSchema>
+
+export const AgentInquiriesPageSchema = z.object({
+  data: z.array(AgentInquiryOutSchema),
+  next_cursor: z.string().nullable().optional(),
+})
+
+export const AgentQuotaOutSchema = z.object({
+  plan_id: z.string(),
+  quote_allowance: z.number().int().nonnegative(),
+  credits_used: z.number().int().nonnegative(),
+  credits_remaining: z.number().int().nonnegative(),
+})
+
+export type AgentQuotaOut = z.infer<typeof AgentQuotaOutSchema>
+
+export const QuoteCreateSchema = z.object({
+  rent_sen: z.number().int().positive('Rent must be positive'),
+  deposit_sen: z.number().int().nonnegative('Deposit must be non-negative'),
+  move_in: z.string().date('Invalid date').nullable().optional(),
+  includes: z.array(z.string().trim().min(1)).max(20).default([]),
+  expires_in_hours: z.number().int().min(1).max(168).default(72),
+  note: z.string().trim().max(1000).nullable().optional(),
+})
+
+export type QuoteCreate = z.infer<typeof QuoteCreateSchema>
+
+export const QuoteOutSchema = z.object({
+  quote_id: z.string(),
+  inquiry_id: z.string(),
+  status: z.enum(['sent', 'accepted', 'declined', 'expired']),
+  rent_sen: z.number().int().nonnegative(),
+  deposit_sen: z.number().int().nonnegative(),
+  move_in: z.string().nullable().optional(),
+  includes: z.array(z.string()),
+  note: z.string().nullable().optional(),
+  expires_at: z.string(),
+  created_at: z.string(),
+  credits_remaining: z.number().int().nonnegative(),
+})
+
+export type QuoteOut = z.infer<typeof QuoteOutSchema>
+
+export const ContactRequestOutSchema = z.object({
+  request_id: z.string(),
+  status: z.enum(['new', 'contacted', 'closed']),
+  unit_id: z.string(),
+  unit_title: z.string().nullable().optional(),
+  rent_sen: z.number().int().nonnegative(),
+  share_phone: z.boolean(),
+  student_name: z.string().nullable().optional(),
+  student_university: z.string().nullable().optional(),
+  student_phone: z.string().nullable().optional(),
+  created_at: z.string(),
+  contacted_at: z.string().nullable().optional(),
+  closed_at: z.string().nullable().optional(),
+})
+
+export type ContactRequestOut = z.infer<typeof ContactRequestOutSchema>
+
+export const ContactRequestsPageSchema = z.object({
+  data: z.array(ContactRequestOutSchema),
+  next_cursor: z.string().nullable().optional(),
+})
+
+export const ContactStatusUpdateSchema = z.object({
+  status: z.enum(['contacted', 'closed']),
+})
+
+export const ContactStatusOutSchema = z.object({
+  request_id: z.string(),
+  status: z.enum(['new', 'contacted', 'closed']),
+  contacted_at: z.string().nullable().optional(),
+  closed_at: z.string().nullable().optional(),
+})
+
+export const BillingPlanOutSchema = z.object({
+  plan_id: z.string(),
+  listing_limit: z.number().int().nonnegative(),
+  used: z.number().int().nonnegative(),
+  quote_allowance: z.number().int().nonnegative(),
+})
+
+export type BillingPlanOut = z.infer<typeof BillingPlanOutSchema>
+
+export const AgentVerificationOutSchema = z.object({
+  user_id: z.string(),
+  email: z.string(),
+  display_name: z.string().nullable().optional(),
+  agency_name: z.string().nullable().optional(),
+  ren_number: z.string().nullable().optional(),
+  verified_at: z.string().nullable().optional(),
+})
+
+export type AgentVerificationOut = z.infer<typeof AgentVerificationOutSchema>
+
+export const AgentVerificationsPageSchema = z.object({
+  data: z.array(AgentVerificationOutSchema),
+  next_cursor: z.string().nullable().optional(),
+})
+
+export const VerificationDecisionInSchema = z.object({
+  approved: z.boolean(),
+  note: z.string().trim().max(500).nullable().optional(),
+})
+
+export const AdminListingOutSchema = z.object({
+  id: z.string(),
+  title: z.string().nullable().optional(),
+  area: z.string(),
+  status: z.enum(['draft', 'published', 'paused', 'rented', 'archived']),
+  rent_sen: z.number().int().nonnegative(),
+  agent_id: z.string(),
+})
+
+export type AdminListingOut = z.infer<typeof AdminListingOutSchema>
+
+export const AdminListingsPageSchema = z.object({
+  data: z.array(AdminListingOutSchema),
+  next_cursor: z.string().nullable().optional(),
+})
+
+export const ListingModerationInSchema = z.object({
+  status: z.enum(['paused', 'published', 'archived']),
+  note: z.string().trim().max(500).nullable().optional(),
+})
