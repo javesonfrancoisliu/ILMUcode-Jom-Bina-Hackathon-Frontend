@@ -96,7 +96,9 @@ See `tailwind.config.ts` for the full token system.
 ### Student (P3 owns)
 - `/discover` - Browse and filter live rooms (`GET /api/v1/units`)
 - `/units/[id]` - Room detail and student inquiry form (`GET /api/v1/units/{id}`, `POST /api/v1/inquiries`)
-- `/match` - AI-powered matches (Stage 3)
+- `/onboarding/student` - 3-step profile onboarding (`GET/PUT /api/v1/me/profile`)
+- `/match` - AI-powered Match Studio with 1.5s polling and follow-up chat
+- `/match/[bundleId]` - Bundle detail and no-store agent contact reveal
 - `/inbox` - Messages
 
 ## 🤝 Collaboration
@@ -122,7 +124,7 @@ See `tailwind.config.ts` for the full token system.
 npm run build      # Production build
 npm run lint       # ESLint
 npm run type-check # TypeScript check
-node --test lib/api.test.ts lib/schemas.test.ts # API and schema unit tests
+node --test lib/api.test.ts lib/schemas.test.ts lib/match-helpers.test.ts # API, schema, and match unit tests
 ```
 
 ## 📚 Documentation

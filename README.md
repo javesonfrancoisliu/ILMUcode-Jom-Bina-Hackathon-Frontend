@@ -14,7 +14,7 @@ Student accommodation marketplace. This repository contains the **frontend** (Ne
 | Type-check (`tsc --noEmit`) | ✅ Passing |
 | Production build (`next build`) | ✅ Passing (all routes prerender) |
 | Dev server | ✅ `npm run dev` → http://localhost:3000 |
-| Real API wiring | ⏳ Partial — `/`, `/discover`, and `/units/[id]` wired via `lib/api.ts`; agent/admin/match pages pending |
+| Real API wiring | ⏳ Partial — Public + Student paths (`/`, `/discover`, `/units/[id]`, `/onboarding/student`, `/match`, `/match/[bundleId]`) wired via `lib/api.ts`; agent/admin pages pending |
 | Backend (`apps/api`) | ⏳ Not in this repository yet |
 
 ---
@@ -82,6 +82,9 @@ NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=your_preset
 **Student**
 - `/discover` — live room discovery grid with filters and cursor pagination (`GET /api/v1/units`)
 - `/units/[id]` — room detail and inquiry submission (`GET /api/v1/units/{id}`, `POST /api/v1/inquiries`)
+- `/onboarding/student` — 3-step student onboarding (`GET/PUT /api/v1/me/profile`)
+- `/match` — Match Studio with 1.5s polling, deterministic fallback banner, and follow-up chat (`POST /api/v1/matches/run`, `GET /api/v1/matches/runs/{id}`, `POST /api/v1/matches/runs/{id}/chat`)
+- `/match/[bundleId]` — bundle detail and no-store contact reveal (`GET /api/v1/matches/{bundleId}`, `POST /api/v1/units/{id}/contact-request`)
 
 **Agent**
 - `/agent` — dashboard
@@ -114,9 +117,9 @@ Shared: `AppShell`, shadcn/ui primitives, design tokens (`tailwind.config.ts`), 
 - [ ] Admin verification / moderation endpoints and audit log
 
 ### Frontend
-- [ ] Student onboarding (`/onboarding/student`)
-- [ ] Match Studio (`/match`) with run polling
-- [ ] Bundle detail (`/match/[bundleId]`)
+- [x] Student onboarding (`/onboarding/student`)
+- [x] Match Studio (`/match`) with run polling
+- [x] Bundle detail (`/match/[bundleId]`)
 - [x] Unit detail (`/units/[id]`)
 - [ ] Inbox (`/inbox/[threadId]`)
 - [x] Sign-in route (Clerk) and `middleware.ts` route guards
@@ -124,7 +127,7 @@ Shared: `AppShell`, shadcn/ui primitives, design tokens (`tailwind.config.ts`), 
 - [ ] Replace remaining agent/admin mock data with real API calls through `lib/api.ts`
 
 ### Quality & ops
-- [x] API client and Zod schema unit tests (`node --test apps/web/lib/api.test.ts apps/web/lib/schemas.test.ts`)
+- [x] API client, match helper, and Zod schema unit tests (`node --test apps/web/lib/*.test.ts`)
 - [ ] CI (lint, type-check, test, build)
 - [ ] Deployment (Vercel web, Render API)
 - [ ] Resolve `npm audit` findings (8 reported: 1 moderate, 7 high)

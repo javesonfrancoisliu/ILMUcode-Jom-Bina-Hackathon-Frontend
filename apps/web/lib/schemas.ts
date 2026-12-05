@@ -176,6 +176,15 @@ export const InquiryOutSchema = z.object({
 
 export type InquiryOut = z.infer<typeof InquiryOutSchema>
 
+export const BundleAgentSummarySchema = z
+  .object({
+    name: z.string().nullable().optional(),
+    agency: z.string().nullable().optional(),
+    verified: z.boolean().optional(),
+    response_time: z.string().nullable().optional(),
+  })
+  .strict()
+
 export const BundleResultSchema = z.object({
   bundle_id: z.string(),
   unit_id: z.string(),
@@ -188,15 +197,18 @@ export const BundleResultSchema = z.object({
   tradeoffs: z.array(z.string()),
   verify_next: z.array(z.string()),
   score_breakdown: z.record(z.number().int()),
-  agent: z.object({
-    name: z.string().nullable().optional(),
-    agency: z.string().nullable().optional(),
-    verified: z.boolean().optional(),
-    response_time: z.string().nullable().optional(),
-  }),
+  agent: BundleAgentSummarySchema,
 })
 
 export type BundleResult = z.infer<typeof BundleResultSchema>
+
+export const MatchRunAcceptedSchema = z.object({
+  run_id: z.string(),
+  status: z.enum(['queued', 'running', 'complete', 'needs_input', 'no_match', 'failed']),
+  reused: z.boolean().default(false),
+})
+
+export type MatchRunAccepted = z.infer<typeof MatchRunAcceptedSchema>
 
 export const MatchRunOutSchema = z.object({
   run_id: z.string(),
@@ -231,3 +243,40 @@ export const ContactCardSchema = z.object({
 })
 
 export type ContactCard = z.infer<typeof ContactCardSchema>
+
+export const ContactRequestCreateSchema = z.object({
+  share_phone: z.boolean().default(false),
+})
+
+export const ChatRequestSchema = z.object({
+  message: z.string().trim().min(1, 'Enter a question').max(2000),
+  session_id: z.string().max(48).nullable().optional(),
+})
+
+export type ChatRequest = z.infer<typeof ChatRequestSchema>
+
+export const ChatReplyOutSchema = z.object({
+  session_id: z.string(),
+  reply: z.string(),
+  suggestions: z.array(z.string()),
+  citations: z.array(z.string()),
+  fallback: z.boolean(),
+})
+
+export type ChatReplyOut = z.infer<typeof ChatReplyOutSchema>
+
+export const ChatMessageOutSchema = z.object({
+  message_id: z.string(),
+  role: z.enum(['user', 'assistant']),
+  content: z.string(),
+  citations: z.array(z.string()),
+  created_at: z.string(),
+})
+
+export const ChatHistoryOutSchema = z.object({
+  session_id: z.string(),
+  run_id: z.string(),
+  messages: z.array(ChatMessageOutSchema),
+})
+
+export type ChatHistoryOut = z.infer<typeof ChatHistoryOutSchema>

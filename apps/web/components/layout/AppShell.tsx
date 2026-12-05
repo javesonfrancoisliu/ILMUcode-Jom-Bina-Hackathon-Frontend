@@ -37,6 +37,7 @@ export function AppShell({ children, role = 'public' }: AppShellProps) {
         return [
           { label: 'Home', href: '/' },
           { label: 'Discover', href: '/discover' },
+          { label: 'Preferences', href: '/onboarding/student' },
           { label: 'Match Studio', href: '/match' },
         ]
       default:
