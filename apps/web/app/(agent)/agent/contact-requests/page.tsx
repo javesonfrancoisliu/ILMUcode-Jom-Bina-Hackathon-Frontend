@@ -1,83 +1,114 @@
-/**
- * Agent Contact Requests Page
- */
-
 'use client'
 
-import { useState } from 'react'
-import { ContactInbox } from '@/components/contact/ContactInbox'
+import { useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ContactInbox, type ContactInboxItem } from '@/components/contact/ContactInbox'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { api } from '@/lib/api'
+import { formatApiErrorMessage } from '@/lib/agent-helpers'
+import { qk } from '@/lib/queries'
+import {
+  ContactRequestsPageSchema,
+  ContactStatusOutSchema,
+  ContactStatusUpdateSchema,
+} from '@/lib/schemas'
 
-// Mocked contact requests
-const mockRequests = [
-  {
-    id: '1',
-    student_name: 'Aina',
-    university: 'Sunway University',
-    unit: 'Sunset Villa · Room 3',
-    status: 'new' as const,
-    created_at: new Date(Date.now() - 12 * 60 * 1000).toISOString(),
-    phone: '+60123456789',
-  },
-  {
-    id: '2',
-    student_name: 'Daniel',
-    university: 'UM',
-    unit: 'Vista Heights · Room 2',
-    status: 'contacted' as const,
-    created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-    phone: '+60198765432',
-  },
-  {
-    id: '3',
-    student_name: 'Priya',
-    university: 'Sunway University',
-    unit: 'Sunset Villa · Room 1',
-    status: 'contacted' as const,
-    created_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-    phone: '+60111222333',
-  },
-]
+type ContactFilter = 'all' | 'new' | 'contacted' | 'closed'
 
 export default function ContactRequestsPage() {
-  const [status, setStatus] = useState<'all' | 'new' | 'contacted'>('all')
+  const queryClient = useQueryClient()
+  const [status, setStatus] = useState<ContactFilter>('all')
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  const contactsQuery = useQuery({
+    queryKey: qk.agent.contactRequests('all'),
+    queryFn: async () =>
+      ContactRequestsPageSchema.parse(await api<unknown>('/agent/contact-requests?limit=50')),
+  })
+
+  const statusMutation = useMutation({
+    mutationFn: async ({
+      requestId,
+      nextStatus,
+    }: {
+      requestId: string
+      nextStatus: 'contacted' | 'closed'
+    }) => {
+      const payload = ContactStatusUpdateSchema.parse({ status: nextStatus })
+      const data = await api<unknown>(`/agent/contact-requests/${requestId}/status`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      return ContactStatusOutSchema.parse(data)
+    },
+    onSuccess: () => {
+      setActionError(null)
+      queryClient.invalidateQueries({ queryKey: ['agent', 'contacts'] })
+    },
+    onError: (err) => {
+      setActionError(formatApiErrorMessage(err))
+    },
+  })
+
+  const items: ContactInboxItem[] = useMemo(
+    () =>
+      (contactsQuery.data?.data || []).map((req) => ({
+        id: req.request_id,
+        student_name: req.student_name || 'Student',
+        university: req.student_university || 'University not specified',
+        unit: req.unit_title || req.unit_id,
+        rent_sen: req.rent_sen,
+        status: req.status,
+        created_at: req.created_at,
+        share_phone: req.share_phone,
+        phone: req.student_phone,
+      })),
+    [contactsQuery.data]
+  )
 
   const filteredRequests =
-    status === 'all'
-      ? mockRequests
-      : mockRequests.filter((r) => r.status === status)
+    status === 'all' ? items : items.filter((item) => item.status === status)
 
-  const newCount = mockRequests.filter((r) => r.status === 'new').length
+  const newCount = items.filter((item) => item.status === 'new').length
+  const contactedCount = items.filter((item) => item.status === 'contacted').length
+  const closedCount = items.filter((item) => item.status === 'closed').length
 
   return (
     <div className="space-y-8">
-      {/* Header */}
       <div>
         <h1 className="font-display text-headline-lg text-on-surface">Contact Requests</h1>
-        {newCount > 0 && (
-          <p className="text-warning mt-1">
-            {newCount} new request{newCount !== 1 ? 's' : ''}
-          </p>
-        )}
+        <p className="text-on-surface-variant mt-1">
+          {newCount > 0
+            ? `${newCount} new request${newCount !== 1 ? 's' : ''} awaiting follow-up`
+            : 'Students who requested your direct contact card'}
+        </p>
       </div>
 
-      {/* Filters */}
-      <Tabs value={status} onValueChange={(v: any) => setStatus(v)}>
+      {(contactsQuery.error || actionError) && (
+        <div role="alert" className="rounded-lg border border-error bg-error-container p-4 text-sm text-error">
+          {actionError || formatApiErrorMessage(contactsQuery.error)}
+        </div>
+      )}
+
+      <Tabs value={status} onValueChange={(value) => setStatus(value as ContactFilter)}>
         <TabsList>
-          <TabsTrigger value="all">All ({mockRequests.length})</TabsTrigger>
+          <TabsTrigger value="all">All ({items.length})</TabsTrigger>
           <TabsTrigger value="new">New ({newCount})</TabsTrigger>
-          <TabsTrigger value="contacted">
-            Contacted ({mockRequests.filter(r => r.status === 'contacted').length})
-          </TabsTrigger>
+          <TabsTrigger value="contacted">Contacted ({contactedCount})</TabsTrigger>
+          <TabsTrigger value="closed">Closed ({closedCount})</TabsTrigger>
         </TabsList>
       </Tabs>
 
-      {/* List */}
       <ContactInbox
         requests={filteredRequests}
-        onMarkContacted={(id) => {
-          console.log('Marked as contacted:', id)
-        }}
+        isLoading={contactsQuery.isLoading}
+        updatingId={statusMutation.isPending ? statusMutation.variables?.requestId : null}
+        onMarkContacted={(requestId) =>
+          statusMutation.mutate({ requestId, nextStatus: 'contacted' })
+        }
+        onMarkClosed={(requestId) =>
+          statusMutation.mutate({ requestId, nextStatus: 'closed' })
+        }
       />
     </div>
   )

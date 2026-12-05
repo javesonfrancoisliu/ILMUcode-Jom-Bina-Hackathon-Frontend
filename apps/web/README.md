@@ -82,16 +82,18 @@ See `tailwind.config.ts` for the full token system.
 - `/sign-in`, `/sign-up` - Clerk auth routes (`middleware.ts` protects `/onboarding`, `/match`, `/agent`, `/admin`)
 
 ### Agent (P4 owns)
-- `/agent` - Dashboard
-- `/agent/listings` - Listings table
-- `/agent/listings/new` - Create listing
-- `/agent/inquiries` - Inquiries & quotes
-- `/agent/contact-requests` - Contact inbox
-- `/agent/billing` - Plans & upgrade
+- `/agent` - Live dashboard (`GET /api/v1/agent/dashboard`, `/agent/quota`, `/agent/inquiries`, `/agent/contact-requests`)
+- `/agent/profile` - REN verification badge and contact preferences (`GET/PATCH /api/v1/me/agent-profile`)
+- `/agent/listings` - Listings table, edit/photo upload modal, and publish `402` quota modal (`GET /api/v1/agent/units`, `PATCH /api/v1/units/{id}`, `POST /api/v1/units/{id}/publish`)
+- `/agent/listings/new` - 3-step create listing wizard + Cloudinary unsigned uploader
+- `/agent/inquiries` - Inquiries & `QuoteSheet` (`GET /api/v1/agent/inquiries`, `POST /api/v1/inquiries/{id}/quotes`)
+- `/agent/contact-requests` - Contact inbox (`GET /api/v1/agent/contact-requests`, `POST /api/v1/agent/contact-requests/{id}/status`)
+- `/agent/billing` - Live plan allowance (`GET /api/v1/billing/plan`)
 
 ### Admin (P4 owns)
-- `/admin/verifications` - Agent verification queue
-- `/admin/listings` - Flagged listings moderation
+- `/admin` - Admin overview and quick moderation queue
+- `/admin/verifications` - Agent verification queue (`GET/PATCH /api/v1/admin/verifications`)
+- `/admin/listings` - Listing moderation actions (`GET/PATCH /api/v1/admin/listings`)
 
 ### Student (P3 owns)
 - `/discover` - Browse and filter live rooms (`GET /api/v1/units`)

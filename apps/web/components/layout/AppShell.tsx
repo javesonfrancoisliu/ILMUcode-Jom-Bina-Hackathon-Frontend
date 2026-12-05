@@ -26,6 +26,7 @@ export function AppShell({ children, role = 'public' }: AppShellProps) {
           { label: 'Inquiries', href: '/agent/inquiries' },
           { label: 'Contact Requests', href: '/agent/contact-requests' },
           { label: 'Billing', href: '/agent/billing' },
+          { label: 'Profile', href: '/agent/profile' },
         ]
       case 'admin':
         return [

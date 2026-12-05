@@ -1,25 +1,42 @@
-/**
- * Agent Listings Page
- */
-
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { X } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { ListingsTable, type Listing } from '@/components/listing/ListingsTable'
-import type { ListingStatus } from '@/components/listing/StatusBadge'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-
-// Mocked listings for Day 1. Day 2: PATCH /units/{id} (or POST /units/{id}/publish) per status change
-const INITIAL_LISTINGS: Listing[] = [
-  { id: '1', name: 'Sunset Villa · Room 3', rent_sen: 68000, status: 'published', inquiries_count: 4 },
-  { id: '2', name: 'Vista Heights · Room 2', rent_sen: 72000, status: 'published', inquiries_count: 2 },
-  { id: '3', name: 'Garden Court · Room 1', rent_sen: 65000, status: 'draft', inquiries_count: 0 },
-  { id: '4', name: 'Pavilion Square · Room 5', rent_sen: 55000, status: 'paused', inquiries_count: 1 },
-  { id: '5', name: 'Sunway Geo Residences · Master Room', rent_sen: 85000, status: 'rented', inquiries_count: 6 },
-]
+import { ListingsTable, type AgentListingRow } from '@/components/listing/ListingsTable'
+import { PhotoUploader } from '@/components/listing/PhotoUploader'
+import { QuotaMeter } from '@/components/listing/QuotaMeter'
+import type { ListingStatus } from '@/components/listing/StatusBadge'
+import { api } from '@/lib/api'
+import { formatApiErrorMessage, isListingLimitError } from '@/lib/agent-helpers'
+import { qk } from '@/lib/queries'
+import {
+  AgentDashboardOutSchema,
+  AgentInquiriesPageSchema,
+  AgentUnitsPageSchema,
+  PhotoCreateSchema,
+  PhotoOutSchema,
+  PublishUnitOutSchema,
+  UnitOutSchema,
+  UnitUpdateSchema,
+  type AgentUnitOut,
+} from '@/lib/schemas'
+import { parseMoney } from '@/lib/utils'
 
 const TABS: { value: ListingStatus; label: string }[] = [
   { value: 'published', label: 'Published' },
@@ -29,42 +46,192 @@ const TABS: { value: ListingStatus; label: string }[] = [
   { value: 'archived', label: 'Archived' },
 ]
 
-const DONE_MESSAGE: Record<ListingStatus, string> = {
-  published: 'is now live',
-  paused: 'is paused and hidden from students',
-  rented: 'is marked as rented',
-  archived: 'has been archived',
-  draft: 'was restored as a draft',
-}
-
 export default function ListingsPage() {
-  const [listings, setListings] = useState(INITIAL_LISTINGS)
+  const router = useRouter()
+  const queryClient = useQueryClient()
   const [tab, setTab] = useState<'all' | ListingStatus>('all')
-  const [notice, setNotice] = useState<{ id: string; name: string; to: ListingStatus; from: ListingStatus } | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [editError, setEditError] = useState<string | null>(null)
+  const [quotaModalOpen, setQuotaModalOpen] = useState(false)
+  const [editingUnit, setEditingUnit] = useState<AgentUnitOut | null>(null)
+  const [editTitle, setEditTitle] = useState('')
+  const [editRentRm, setEditRentRm] = useState('')
+  const [editDepositMonths, setEditDepositMonths] = useState('2')
+  const [editAvailableFrom, setEditAvailableFrom] = useState('')
+  const [editMinLeaseMonths, setEditMinLeaseMonths] = useState('12')
+  const [editGenderPolicy, setEditGenderPolicy] = useState<'any' | 'female_only' | 'male_only'>('any')
+  const [editRoomType, setEditRoomType] = useState('')
+  const [editPhotos, setEditPhotos] = useState<string[]>([])
 
-  const setStatus = (id: string, to: ListingStatus) =>
-    setListings((prev) => prev.map((l) => (l.id === id ? { ...l, status: to } : l)))
+  const unitsQuery = useQuery({
+    queryKey: qk.agent.units({ limit: 50 }),
+    queryFn: async () => {
+      const data = await api<unknown>('/agent/units?limit=50')
+      return AgentUnitsPageSchema.parse(data)
+    },
+  })
 
-  const handleStatusChange = (id: string, to: ListingStatus) => {
-    const listing = listings.find((l) => l.id === id)
-    if (!listing) return
-    setStatus(id, to)
-    setNotice({ id, name: listing.name, to, from: listing.status })
+  const dashboardQuery = useQuery({
+    queryKey: qk.agent.dashboard(),
+    queryFn: async () => {
+      const data = await api<unknown>('/agent/dashboard')
+      return AgentDashboardOutSchema.parse(data)
+    },
+  })
+
+  const inquiriesQuery = useQuery({
+    queryKey: qk.agent.inquiries(),
+    queryFn: async () => {
+      const data = await api<unknown>('/agent/inquiries?limit=50')
+      return AgentInquiriesPageSchema.parse(data)
+    },
+  })
+
+  const inquiriesByUnit = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const item of inquiriesQuery.data?.data || []) {
+      counts.set(item.unit_id, (counts.get(item.unit_id) || 0) + 1)
+    }
+    return counts
+  }, [inquiriesQuery.data])
+
+  const allUnits = useMemo(() => unitsQuery.data?.data ?? [], [unitsQuery.data])
+
+  const rows: AgentListingRow[] = useMemo(
+    () =>
+      allUnits.map((unit) => ({
+        id: unit.id,
+        name: unit.title || unit.public_address || unit.area,
+        area: unit.area,
+        rent_sen: unit.rent_sen,
+        status: unit.status,
+        photos_count: unit.photos.length,
+        inquiries_count: inquiriesByUnit.get(unit.id) || 0,
+      })),
+    [allUnits, inquiriesByUnit]
+  )
+
+  const count = (status: ListingStatus) => rows.filter((row) => row.status === status).length
+  const visible =
+    tab === 'all'
+      ? rows.filter((row) => row.status !== 'archived')
+      : rows.filter((row) => row.status === tab)
+  const visibleTabs = TABS.filter((item) => count(item.value) > 0 || item.value === tab)
+
+  const publishMutation = useMutation({
+    mutationFn: async (unitId: string) => {
+      const data = await api<unknown>(`/units/${unitId}/publish`, {
+        method: 'POST',
+      })
+      return PublishUnitOutSchema.parse(data)
+    },
+    onSuccess: (result) => {
+      setActionError(null)
+      setNotice(
+        `Listing published (${result.used} / ${result.limit} active plan slots used).`
+      )
+      queryClient.invalidateQueries({ queryKey: ['agent', 'units'] })
+      queryClient.invalidateQueries({ queryKey: qk.agent.dashboard() })
+      queryClient.invalidateQueries({ queryKey: qk.agent.billing() })
+      queryClient.invalidateQueries({ queryKey: ['units'] })
+    },
+    onError: (err) => {
+      setNotice(null)
+      if (isListingLimitError(err)) {
+        setQuotaModalOpen(true)
+        return
+      }
+      setActionError(formatApiErrorMessage(err))
+    },
+  })
+
+  const openEditDialog = (unitId: string) => {
+    const found = allUnits.find((item) => item.id === unitId)
+    if (!found) return
+    setActionError(null)
+    setEditError(null)
+    setEditingUnit(found)
+    setEditTitle(found.title || '')
+    setEditRentRm(String(Math.round(found.rent_sen / 100)))
+    setEditDepositMonths(String(found.deposit_months))
+    setEditAvailableFrom(found.available_from)
+    setEditMinLeaseMonths(String(found.min_lease_months))
+    setEditGenderPolicy(found.gender_policy)
+    setEditRoomType(found.room_type || '')
+    setEditPhotos(found.photos.map((photo) => photo.url))
   }
 
-  const count = (s: ListingStatus) => listings.filter((l) => l.status === s).length
-  // "All" hides archived listings so they don't clutter the main view
-  const visible = tab === 'all' ? listings.filter((l) => l.status !== 'archived') : listings.filter((l) => l.status === tab)
-  const tabs = TABS.filter((t) => count(t.value) > 0 || t.value === tab)
+  const updateMutation = useMutation({
+    onMutate: () => {
+      setEditError(null)
+    },
+    mutationFn: async () => {
+      if (!editingUnit) {
+        throw new Error('No unit selected.')
+      }
+      const parsedDeposit = parseInt(editDepositMonths, 10)
+      const parsedLease = parseInt(editMinLeaseMonths, 10)
+      const patch = UnitUpdateSchema.parse({
+        title: editTitle,
+        rent_sen: parseMoney(editRentRm),
+        deposit_months: Number.isNaN(parsedDeposit) ? editingUnit.deposit_months : parsedDeposit,
+        available_from: editAvailableFrom,
+        min_lease_months: Number.isNaN(parsedLease) ? editingUnit.min_lease_months : parsedLease,
+        gender_policy: editGenderPolicy,
+        room_type: editRoomType || null,
+      })
+      const updated = await api<unknown>(`/units/${editingUnit.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      })
+      const parsedUnit = UnitOutSchema.parse(updated)
+
+      const existingUrls = new Set(editingUnit.photos.map((photo) => photo.url))
+      const newPhotos = editPhotos.filter((url) => !existingUrls.has(url))
+      let nextPosition = editingUnit.photos.length
+      for (const url of newPhotos) {
+        const photoPayload = PhotoCreateSchema.parse({ url, position: nextPosition })
+        const savedPhoto = PhotoOutSchema.parse(
+          await api<unknown>(`/units/${editingUnit.id}/photos`, {
+            method: 'POST',
+            body: JSON.stringify(photoPayload),
+          })
+        )
+        parsedUnit.photos.push(savedPhoto)
+        setEditingUnit((prev) =>
+          prev
+            ? {
+                ...prev,
+                photos: [...prev.photos, savedPhoto],
+              }
+            : prev
+        )
+        nextPosition += 1
+      }
+    },
+    onSuccess: () => {
+      setEditError(null)
+      setNotice('Unit details saved.')
+      setEditingUnit(null)
+      queryClient.invalidateQueries({ queryKey: ['agent', 'units'] })
+      queryClient.invalidateQueries({ queryKey: ['units'] })
+    },
+    onError: (err) => {
+      queryClient.invalidateQueries({ queryKey: ['agent', 'units'] })
+      setEditError(formatApiErrorMessage(err))
+    },
+  })
 
   return (
     <div className="space-y-2xl">
-      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-lg">
         <div>
-          <h1 className="font-display text-headline-lg-mobile sm:text-headline-lg text-on-surface">Your Listings</h1>
+          <h1 className="font-display text-headline-lg-mobile sm:text-headline-lg text-on-surface">
+            Your Listings
+          </h1>
           <p className="text-body-md text-on-surface-variant mt-xs">
-            {count('published')} live · {listings.length - count('archived')} total
+            {count('published')} live · {rows.length - count('archived')} total
           </p>
         </div>
         <Link href="/agent/listings/new">
@@ -72,50 +239,198 @@ export default function ListingsPage() {
         </Link>
       </div>
 
-      {/* Filters */}
-      <Tabs value={tab} onValueChange={(v) => setTab(v as 'all' | ListingStatus)}>
+      {dashboardQuery.data && (
+        <QuotaMeter
+          listings={{
+            used: dashboardQuery.data.published_count,
+            limit: dashboardQuery.data.listing_limit,
+          }}
+          onUpgrade={() => router.push('/agent/billing')}
+        />
+      )}
+
+      {(unitsQuery.error || dashboardQuery.error || inquiriesQuery.error) && (
+        <div role="alert" className="rounded-lg border border-error bg-error-container p-4 text-sm text-error">
+          {formatApiErrorMessage(unitsQuery.error || dashboardQuery.error || inquiriesQuery.error)}
+        </div>
+      )}
+
+      {actionError && (
+        <div role="alert" className="rounded-lg border border-error bg-error-container p-4 text-sm text-error">
+          {actionError}
+        </div>
+      )}
+
+      {notice && (
+        <div role="status" className="rounded-lg border border-primary/30 bg-mint/40 px-4 py-3 text-sm text-primary">
+          {notice}
+        </div>
+      )}
+
+      <Tabs value={tab} onValueChange={(value) => setTab(value as 'all' | ListingStatus)}>
         <TabsList className="flex-wrap h-auto">
-          <TabsTrigger value="all">All ({listings.length - count('archived')})</TabsTrigger>
-          {tabs.map((t) => (
-            <TabsTrigger key={t.value} value={t.value}>
-              {t.label} ({count(t.value)})
+          <TabsTrigger value="all">All ({rows.length - count('archived')})</TabsTrigger>
+          {visibleTabs.map((item) => (
+            <TabsTrigger key={item.value} value={item.value}>
+              {item.label} ({count(item.value)})
             </TabsTrigger>
           ))}
         </TabsList>
       </Tabs>
 
-      {/* Confirmation with undo */}
-      {notice && (
-        <div
-          role="status"
-          className="flex items-center gap-md rounded-lg border border-outline bg-charcoal text-on-charcoal px-lg py-md"
-        >
-          <p className="text-body-md flex-1">
-            <span className="font-semibold">{notice.name}</span> {DONE_MESSAGE[notice.to]}.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setStatus(notice.id, notice.from)
-              setNotice(null)
-            }}
-            className="text-label-lg text-mint hover:underline"
-          >
-            Undo
-          </button>
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            aria-label="Dismiss"
-            className="p-xs rounded-sm hover:bg-white/10"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
+      <ListingsTable
+        listings={visible}
+        isLoading={unitsQuery.isLoading}
+        publishingId={publishMutation.isPending ? publishMutation.variables : null}
+        onPublish={(id) => publishMutation.mutate(id)}
+        onEdit={openEditDialog}
+      />
 
-      {/* Table */}
-      <ListingsTable listings={visible} onStatusChange={handleStatusChange} />
+      <Dialog open={quotaModalOpen} onOpenChange={setQuotaModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-warning" aria-hidden="true" />
+              Listing Limit Reached
+            </DialogTitle>
+            <DialogDescription>
+              Your Free plan allows {dashboardQuery.data?.listing_limit ?? 5} active listings.
+              Upgrade your plan to publish additional rooms.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setQuotaModalOpen(false)}>
+              Close
+            </Button>
+            <Link href="/agent/billing">
+              <Button>View Plans & Billing</Button>
+            </Link>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={editingUnit !== null} onOpenChange={(open) => !open && setEditingUnit(null)}>
+        <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Listing Details</DialogTitle>
+            <DialogDescription>
+              Update pricing, terms, or append photos before publishing.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="edit-title">Unit Title</Label>
+              <Input
+                id="edit-title"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                className="mt-1"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="edit-rent">Monthly Rent (RM)</Label>
+                <Input
+                  id="edit-rent"
+                  type="number"
+                  min={1}
+                  value={editRentRm}
+                  onChange={(e) => setEditRentRm(e.target.value)}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-deposit">Deposit (months)</Label>
+                <Input
+                  id="edit-deposit"
+                  type="number"
+                  min={0}
+                  value={editDepositMonths}
+                  onChange={(e) => setEditDepositMonths(e.target.value)}
+                  className="mt-1"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="edit-available">Available From</Label>
+                <Input
+                  id="edit-available"
+                  type="date"
+                  value={editAvailableFrom}
+                  onChange={(e) => setEditAvailableFrom(e.target.value)}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-lease">Min Lease (months)</Label>
+                <Input
+                  id="edit-lease"
+                  type="number"
+                  min={1}
+                  value={editMinLeaseMonths}
+                  onChange={(e) => setEditMinLeaseMonths(e.target.value)}
+                  className="mt-1"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="edit-gender">Gender Policy</Label>
+                <Select
+                  id="edit-gender"
+                  value={editGenderPolicy}
+                  onChange={(e) =>
+                    setEditGenderPolicy(e.target.value as 'any' | 'female_only' | 'male_only')
+                  }
+                  className="mt-1"
+                >
+                  <option value="any">Any</option>
+                  <option value="female_only">Female Only</option>
+                  <option value="male_only">Male Only</option>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="edit-room-type">Room Type</Label>
+                <Input
+                  id="edit-room-type"
+                  value={editRoomType}
+                  onChange={(e) => setEditRoomType(e.target.value)}
+                  placeholder="master / middle / single"
+                  className="mt-1"
+                />
+              </div>
+            </div>
+            {editError && (
+              <div role="alert" className="rounded-lg border border-error bg-error-container p-3 text-sm text-error">
+                {editError}
+              </div>
+            )}
+            <PhotoUploader
+              photos={editPhotos}
+              lockedCount={editingUnit?.photos.length ?? 0}
+              onChange={(next) => {
+                if (editingUnit && next.length < editingUnit.photos.length) {
+                  return
+                }
+                setEditPhotos(next)
+              }}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingUnit(null)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => updateMutation.mutate()}
+              disabled={updateMutation.isPending}
+              isLoading={updateMutation.isPending}
+            >
+              Save Changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
