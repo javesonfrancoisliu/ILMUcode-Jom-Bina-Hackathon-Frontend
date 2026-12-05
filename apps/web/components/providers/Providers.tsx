@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react'
-import { ClerkProvider, useAuth } from '@clerk/nextjs'
+import { useAuth } from '@clerk/nextjs'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { registerTokenGetter } from '@/lib/auth'
 
@@ -66,22 +66,12 @@ export function Providers({
       })
   )
 
-  const content = (
+  return (
     <ClerkEnabledContext.Provider value={clerkEnabled}>
       <QueryClientProvider client={queryClient}>
         {clerkEnabled && <ClerkTokenSync />}
         {children}
       </QueryClientProvider>
     </ClerkEnabledContext.Provider>
-  )
-
-  if (!clerkEnabled) {
-    return content
-  }
-
-  return (
-    <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up">
-      {content}
-    </ClerkProvider>
   )
 }

@@ -8,9 +8,9 @@ const isProtectedRoute = createRouteMatcher([
   '/admin(.*)',
 ])
 
-const clerkHandler = clerkMiddleware((auth, req) => {
+const clerkHandler = clerkMiddleware(async (auth, req) => {
   if (isProtectedRoute(req)) {
-    auth().protect()
+    await auth.protect()
   }
 })
 
