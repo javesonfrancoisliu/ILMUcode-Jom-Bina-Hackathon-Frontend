@@ -17,6 +17,7 @@ export const qk = {
 
   student: {
     profile: () => ['student', 'profile'] as const,
+    inquiries: () => ['student', 'inquiries'] as const,
   },
 
   units: {

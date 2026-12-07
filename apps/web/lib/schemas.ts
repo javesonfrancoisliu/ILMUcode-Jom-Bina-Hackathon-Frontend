@@ -618,3 +618,41 @@ export const ListingModerationInSchema = z.object({
   status: z.enum(['paused', 'published', 'archived']),
   note: z.string().trim().max(500).nullable().optional(),
 })
+
+export const StudentQuoteOutSchema = z.object({
+  quote_id: z.string(),
+  status: z.enum(['sent', 'accepted', 'declined', 'expired']),
+  rent_sen: z.number().int().nonnegative(),
+  deposit_sen: z.number().int().nonnegative(),
+  move_in: z.string().nullable().optional(),
+  includes: z.array(z.string()),
+  note: z.string().nullable().optional(),
+  expires_at: z.string(),
+  created_at: z.string(),
+})
+
+export type StudentQuoteOut = z.infer<typeof StudentQuoteOutSchema>
+
+export const StudentInquiryItemSchema = z.object({
+  inquiry_id: z.string(),
+  unit_id: z.string(),
+  unit_title: z.string().nullable().optional(),
+  unit_area: z.string().nullable().optional(),
+  unit_rent_sen: z.number().int().nonnegative(),
+  agent_id: z.string(),
+  agent_name: z.string().nullable().optional(),
+  intent: z.string(),
+  message: z.string().nullable().optional(),
+  status: z.enum(['open', 'quoted', 'closed']),
+  created_at: z.string(),
+  quote: StudentQuoteOutSchema.nullable(),
+})
+
+export type StudentInquiryItem = z.infer<typeof StudentInquiryItemSchema>
+
+export const StudentInquiriesPageSchema = z.object({
+  data: z.array(StudentInquiryItemSchema),
+  next_cursor: z.string().nullable().optional(),
+})
+
+export type StudentInquiriesPage = z.infer<typeof StudentInquiriesPageSchema>

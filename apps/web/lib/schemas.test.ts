@@ -26,7 +26,10 @@ import {
   QuoteCreateSchema,
   QuoteOutSchema,
   RoleSelectSchema,
+  StudentInquiriesPageSchema,
+  StudentInquiryItemSchema,
   StudentProfileUpdateSchema,
+  StudentQuoteOutSchema,
   UnitCreateSchema,
   UnitUpdateSchema,
   UniversityListSchema,
@@ -344,5 +347,73 @@ test('UniversityListSchema parses the public directory and rejects unknown types
 
   assert.throws(() =>
     UniversityListSchema.parse([{ id: 'x', name: 'X', short_name: null, type: 'unknown' }])
+  )
+})
+
+test('StudentInquiriesPageSchema parses student inquiries with optional received quotes', () => {
+  const quote = StudentQuoteOutSchema.parse({
+    quote_id: 'quo-10',
+    status: 'sent',
+    rent_sen: 85000,
+    deposit_sen: 170000,
+    move_in: '2027-01-15',
+    includes: ['wifi', 'utilities'],
+    note: 'Includes 500Mbps fibre Wi-Fi.',
+    expires_at: '2026-12-10T00:00:00Z',
+    created_at: '2026-12-07T00:00:00Z',
+  })
+  assert.equal(quote.status, 'sent')
+
+  const quotedInquiry = StudentInquiryItemSchema.parse({
+    inquiry_id: 'inq-10',
+    unit_id: 'uni-10',
+    unit_title: 'Master Room at Lagoon View',
+    unit_area: 'Bandar Sunway',
+    unit_rent_sen: 85000,
+    agent_id: 'agt-1',
+    agent_name: 'Mei Tan',
+    intent: 'viewing',
+    message: 'Can I view this Friday?',
+    status: 'quoted',
+    created_at: '2026-12-06T12:00:00Z',
+    quote,
+  })
+  assert.equal(quotedInquiry.quote?.quote_id, 'quo-10')
+
+  const page = StudentInquiriesPageSchema.parse({
+    data: [
+      quotedInquiry,
+      {
+        inquiry_id: 'inq-11',
+        unit_id: 'uni-11',
+        unit_title: null,
+        unit_area: 'Subang Jaya',
+        unit_rent_sen: 65000,
+        agent_id: 'agt-2',
+        agent_name: null,
+        intent: 'ask',
+        message: null,
+        status: 'open',
+        created_at: '2026-12-07T01:00:00Z',
+        quote: null,
+      },
+    ],
+    next_cursor: null,
+  })
+  assert.equal(page.data.length, 2)
+  assert.equal(page.data[1].quote, null)
+
+  assert.throws(() =>
+    StudentQuoteOutSchema.parse({
+      quote_id: 'quo-bad',
+      status: 'pending',
+      rent_sen: 85000,
+      deposit_sen: 170000,
+      move_in: null,
+      includes: [],
+      note: null,
+      expires_at: '2026-12-10T00:00:00Z',
+      created_at: '2026-12-07T00:00:00Z',
+    })
   )
 })
