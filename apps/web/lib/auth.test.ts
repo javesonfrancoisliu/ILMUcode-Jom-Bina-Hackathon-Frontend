@@ -13,8 +13,9 @@ import {
 test('CLERK_ROUTES enforces same-origin sign-in and post-auth fallbacks', () => {
   assert.equal(CLERK_ROUTES.signInUrl, '/sign-in')
   assert.equal(CLERK_ROUTES.signUpUrl, '/sign-up')
+  assert.equal(CLERK_ROUTES.onboardingUrl, '/onboarding')
   assert.equal(CLERK_ROUTES.signInFallbackRedirectUrl, '/discover')
-  assert.equal(CLERK_ROUTES.signUpFallbackRedirectUrl, '/onboarding/student')
+  assert.equal(CLERK_ROUTES.signUpFallbackRedirectUrl, '/onboarding')
 })
 
 test('createClerkTokenBridge preserves in-flight waiters across StrictMode unmount and remount', async () => {

@@ -1,8 +1,9 @@
 export const CLERK_ROUTES = {
   signInUrl: '/sign-in',
   signUpUrl: '/sign-up',
+  onboardingUrl: '/onboarding',
   signInFallbackRedirectUrl: '/discover',
-  signUpFallbackRedirectUrl: '/onboarding/student',
+  signUpFallbackRedirectUrl: '/onboarding',
 } as const
 
 export interface ClerkTokenBridge {

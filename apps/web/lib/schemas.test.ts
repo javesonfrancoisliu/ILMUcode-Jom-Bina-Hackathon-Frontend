@@ -25,6 +25,7 @@ import {
   PublishUnitOutSchema,
   QuoteCreateSchema,
   QuoteOutSchema,
+  RoleSelectSchema,
   StudentProfileUpdateSchema,
   UnitCreateSchema,
   UnitUpdateSchema,
@@ -98,6 +99,9 @@ test('PublicUnitSummarySchema parses public unit without contact fields', () => 
   assert.equal(GenderPolicySchema.parse('male'), 'male')
   assert.equal(GENDER_POLICY_LABELS.female, 'Female only')
   assert.throws(() => GenderPolicySchema.parse('female_only'))
+  assert.equal(RoleSelectSchema.parse({ role: 'agent' }).role, 'agent')
+  assert.equal(RoleSelectSchema.parse({ role: 'student' }).role, 'student')
+  assert.throws(() => RoleSelectSchema.parse({ role: 'admin' }))
 
   const step2 = ListingFormStep2Schema.parse({
     unit_name: 'Room 1',
