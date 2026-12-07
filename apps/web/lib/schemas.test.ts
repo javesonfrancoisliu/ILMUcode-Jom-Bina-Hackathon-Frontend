@@ -34,6 +34,7 @@ import {
   StudentProfileUpdateSchema,
   StudentQuoteOutSchema,
   UnitCreateSchema,
+  UnitRoommatesOutSchema,
   UnitUpdateSchema,
   UniversityListSchema,
 } from './schemas.ts'
@@ -465,4 +466,63 @@ test('Money schemas reject values exceeding PG_INT4_MAX', () => {
       deposit_sen: 0,
     })
   )
+})
+
+test('UnitRoommatesOutSchema validates unit roommate payload and rejects missing profile_ready fields', () => {
+  const ready = UnitRoommatesOutSchema.parse({
+    unit_id: 'un_1',
+    unit_title: 'Master Room',
+    gender_policy: 'female',
+    profile_ready: true,
+    missing_fields: [],
+    total_matches: 1,
+    roommates: [
+      {
+        student_id: 'usr_2',
+        first_name: 'Nurul',
+        university: 'Sunway University',
+        same_university: true,
+        budget_fits_unit: true,
+        passes_strict_filters: true,
+        score: 91,
+        band: 'strong',
+        breakdown: {
+          university: 100,
+          budget: 88,
+          move_in: 95,
+          lease: 100,
+          lifestyle: 85,
+          affinity: 90,
+        },
+        budget_min_sen: 50000,
+        budget_max_sen: 95000,
+        move_in_date: '2027-01-15',
+        lease_months: 12,
+        nationality: 'Malaysian',
+        languages: ['English', 'Bahasa Melayu'],
+        hobbies: ['Badminton'],
+        shared_languages: ['English'],
+        shared_hobbies: ['Badminton'],
+        sleep: 'early',
+        cleanliness: 4,
+        smoking: false,
+        match_reasons: ['Speaks English', 'Enjoys Badminton'],
+      },
+    ],
+  })
+  assert.equal(ready.roommates[0].first_name, 'Nurul')
+  assert.equal(ready.roommates[0].band, 'strong')
+  assert.equal('race' in ready.roommates[0], false)
+
+  const incomplete = UnitRoommatesOutSchema.parse({
+    unit_id: 'un_1',
+    unit_title: null,
+    gender_policy: 'any',
+    profile_ready: false,
+    missing_fields: ['university', 'budget'],
+    total_matches: 0,
+    roommates: [],
+  })
+  assert.equal(incomplete.profile_ready, false)
+  assert.deepEqual(incomplete.missing_fields, ['university', 'budget'])
 })

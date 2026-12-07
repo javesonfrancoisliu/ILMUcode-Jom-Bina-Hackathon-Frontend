@@ -25,6 +25,7 @@ export const qk = {
       ['units', filters || {}] as const,
     detail: (id: string) => ['units', id] as const,
     contactRequest: (id: string) => ['units', id, 'contact-request'] as const,
+    roommates: (id: string) => ['units', id, 'roommates'] as const,
   },
 
   agent: {
