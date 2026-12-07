@@ -29,6 +29,7 @@ import {
   StudentProfileUpdateSchema,
   UnitCreateSchema,
   UnitUpdateSchema,
+  UniversityListSchema,
 } from './schemas.ts'
 
 test('PublicStatsSchema and MeOutSchema parse backend payloads', () => {
@@ -330,4 +331,18 @@ test('Agent and Admin contract schemas validate backend payloads', () => {
     agent_id: 'usr-agent-1',
   })
   assert.equal(adminListing.area, 'Bandar Sunway')
+})
+
+test('UniversityListSchema parses the public directory and rejects unknown types', () => {
+  const list = UniversityListSchema.parse([
+    { id: 'um', name: 'Universiti Malaya', short_name: 'UM', type: 'public' },
+    { id: 'sunway', name: 'Sunway University', short_name: null, type: 'private' },
+    { id: 'monash', name: 'Monash University Malaysia', short_name: null, type: 'foreign_branch' },
+  ])
+  assert.equal(list.length, 3)
+  assert.equal(list[1].short_name, null)
+
+  assert.throws(() =>
+    UniversityListSchema.parse([{ id: 'x', name: 'X', short_name: null, type: 'unknown' }])
+  )
 })

@@ -99,7 +99,7 @@ See `tailwind.config.ts` for the full token system.
 - `/discover` - Browse and filter live rooms (`GET /api/v1/units`)
 - `/units/[id]` - Room detail and student inquiry form (`GET /api/v1/units/{id}`, `POST /api/v1/inquiries`)
 - `/onboarding` - Post-signup role chooser (`POST /api/v1/me/role` -> `/onboarding/student` or `/agent/profile`)
-- `/onboarding/student` - 3-step profile onboarding (`GET/PUT /api/v1/me/profile`)
+- `/onboarding/student` - 3-step profile onboarding (`GET/PUT /api/v1/me/profile`, searchable `/api/v1/universities` picker)
 - `/match` - AI-powered Match Studio with 1.5s polling and follow-up chat
 - `/match/[bundleId]` - Bundle detail and no-store agent contact reveal
 - `/inbox` - Messages
@@ -127,7 +127,7 @@ See `tailwind.config.ts` for the full token system.
 npm run build      # Production build
 npm run lint       # ESLint
 npm run type-check # TypeScript check
-node --test lib/api.test.ts lib/auth.test.ts lib/schemas.test.ts lib/match-helpers.test.ts lib/agent-helpers.test.ts # API, auth, schema, and helper unit tests
+node --test lib/api.test.ts lib/auth.test.ts lib/schemas.test.ts lib/match-helpers.test.ts lib/agent-helpers.test.ts lib/universities.test.ts # API, auth, schema, and helper unit tests
 ```
 
 ## 📚 Documentation

@@ -69,6 +69,22 @@ export const PublicStatsSchema = z.object({
 
 export type PublicStats = z.infer<typeof PublicStatsSchema>
 
+export const UniversityTypeSchema = z.enum(['public', 'private', 'foreign_branch'])
+
+export type UniversityType = z.infer<typeof UniversityTypeSchema>
+
+export const UniversityOutSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  short_name: z.string().nullable(),
+  type: UniversityTypeSchema,
+})
+
+export type UniversityOut = z.infer<typeof UniversityOutSchema>
+
+export const UniversityListSchema = z.array(UniversityOutSchema)
+
+
 export const MeOutSchema = z.object({
   id: z.string(),
   role: z.enum(['student', 'agent', 'admin']),

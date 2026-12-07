@@ -3,6 +3,10 @@ export const qk = {
     public: () => ['stats', 'public'] as const,
   },
 
+  universities: {
+    list: () => ['universities', 'list'] as const,
+  },
+
   auth: {
     me: () => ['auth', 'me'] as const,
   },

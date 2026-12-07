@@ -15,6 +15,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { UniversityCombobox } from '@/components/student/UniversityCombobox'
 import { ApiError, api } from '@/lib/api'
 import { qk } from '@/lib/queries'
 import {
@@ -24,14 +25,6 @@ import {
   type StudentProfileUpdate,
 } from '@/lib/schemas'
 import { formatMoney } from '@/lib/utils'
-
-const UNIVERSITIES = [
-  'Sunway University',
-  'Universiti Malaya',
-  'Monash University Malaysia',
-  "Taylor's University",
-  'Universiti Kebangsaan Malaysia (UKM)',
-]
 
 const AMENITY_OPTIONS = [
   { id: 'wifi', label: 'High-speed Wi-Fi' },
@@ -61,7 +54,7 @@ interface FormState {
 }
 
 const DEFAULT_FORM: FormState = {
-  university: 'Sunway University',
+  university: '',
   move_in_date: '',
   lease_months: 12,
   budget_min_rm: '650',
@@ -178,6 +171,10 @@ export default function StudentOnboardingPage() {
     const maxRm = Number(form.budget_max_rm)
     if (!Number.isFinite(minRm) || minRm <= 0 || !Number.isFinite(maxRm) || maxRm <= 0) {
       setErrorText('Enter positive RM amounts for minimum and maximum budget.')
+      return null
+    }
+    if (!form.university.trim()) {
+      setErrorText('Select or enter your university before saving.')
       return null
     }
     if (!form.move_in_date) {
@@ -346,21 +343,13 @@ export default function StudentOnboardingPage() {
                   <label htmlFor="ob-uni" className="text-label-md text-on-surface">
                     University
                   </label>
-                  <select
+                  <UniversityCombobox
                     id="ob-uni"
                     value={form.university}
-                    onChange={(e) => setForm((prev) => ({ ...prev, university: e.target.value }))}
-                    className="flex h-11 w-full rounded-md border border-outline bg-surface-elevated px-md text-body-md text-on-surface"
-                  >
-                    {!UNIVERSITIES.includes(form.university) && form.university && (
-                      <option value={form.university}>{form.university}</option>
-                    )}
-                    {UNIVERSITIES.map((uni) => (
-                      <option key={uni} value={uni}>
-                        {uni}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(nextValue) =>
+                      setForm((prev) => ({ ...prev, university: nextValue }))
+                    }
+                  />
                 </div>
 
                 <div className="space-y-xs">
@@ -662,7 +651,7 @@ export default function StudentOnboardingPage() {
                     </button>
                   </div>
                   <p className="text-body-md text-on-surface-variant">
-                    {form.university} · {form.room_type} room
+                    {form.university || 'University not selected'} · {form.room_type} room
                   </p>
                   <p className="text-body-md text-on-surface-variant tabular-nums">
                     {formatMoney(Math.round((Number(form.budget_min_rm) || 0) * 100))} to{' '}
