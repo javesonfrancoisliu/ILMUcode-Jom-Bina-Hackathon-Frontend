@@ -105,7 +105,7 @@ See `tailwind.config.ts` for the full token system.
 - `/onboarding/student` - 3-step profile onboarding (`GET/PUT /api/v1/me/profile`, searchable `/api/v1/universities` picker)
 - `/match` - AI-powered Match Studio with 1.5s polling and follow-up chat
 - `/match/[bundleId]` - Bundle detail and no-store agent contact reveal
-- `/inbox` - Messages
+- `/inbox` - Student inquiries & received quotes inbox (`GET /api/v1/inquiries`)
 
 ## 🤝 Collaboration
 
