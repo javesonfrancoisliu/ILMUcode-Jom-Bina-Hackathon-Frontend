@@ -98,6 +98,7 @@ See `tailwind.config.ts` for the full token system.
 ### Student (P3 owns)
 - `/discover` - Browse and filter live rooms (`GET /api/v1/units`)
 - `/units/[id]` - Room detail and student inquiry form (`GET /api/v1/units/{id}`, `POST /api/v1/inquiries`)
+- `/onboarding` - Post-signup role chooser (`POST /api/v1/me/role` -> `/onboarding/student` or `/agent/profile`)
 - `/onboarding/student` - 3-step profile onboarding (`GET/PUT /api/v1/me/profile`)
 - `/match` - AI-powered Match Studio with 1.5s polling and follow-up chat
 - `/match/[bundleId]` - Bundle detail and no-store agent contact reveal

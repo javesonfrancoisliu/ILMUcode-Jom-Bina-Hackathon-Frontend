@@ -1,8 +1,9 @@
 export const CLERK_ROUTES = {
   signInUrl: '/sign-in',
   signUpUrl: '/sign-up',
+  onboardingUrl: '/onboarding',
   signInFallbackRedirectUrl: '/discover',
-  signUpFallbackRedirectUrl: '/onboarding/student',
+  signUpFallbackRedirectUrl: '/onboarding',
 } as const
 
 export interface ClerkTokenBridge {
@@ -130,4 +131,23 @@ export function isClerkConfigured(): boolean {
 
 export function resolveGetStartedHref(isSignedIn?: boolean): string {
   return isSignedIn ? '/match' : CLERK_ROUTES.signUpUrl
+}
+
+export function resolveRoleDestination(role: 'student' | 'agent' | 'admin'): string {
+  if (role === 'agent') {
+    return '/agent/profile'
+  }
+  if (role === 'admin') {
+    return '/admin'
+  }
+  return '/onboarding/student'
+}
+
+export function isRoleSelectionDisabled(params: {
+  isMePending: boolean
+  isMeError: boolean
+  currentRole?: 'student' | 'agent' | 'admin'
+  isSaving: boolean
+}): boolean {
+  return params.isMePending || params.isMeError || params.isSaving || params.currentRole === 'admin'
 }

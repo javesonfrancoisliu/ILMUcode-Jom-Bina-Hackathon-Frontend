@@ -78,6 +78,12 @@ export const MeOutSchema = z.object({
 
 export type MeOut = z.infer<typeof MeOutSchema>
 
+export const RoleSelectSchema = z.object({
+  role: z.enum(['student', 'agent']),
+})
+
+export type RoleSelect = z.infer<typeof RoleSelectSchema>
+
 export const PhotoOutSchema = z.object({
   id: z.string(),
   unit_id: z.string(),
