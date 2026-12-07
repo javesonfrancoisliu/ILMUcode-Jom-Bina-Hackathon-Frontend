@@ -1,12 +1,13 @@
 'use client'
 
+import { type ReactNode } from 'react'
 import Link from 'next/link'
 import { useClerk, useAuth } from '@clerk/nextjs'
 import { type VariantProps } from 'class-variance-authority'
 import { LogIn, LogOut } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { useClerkEnabled } from '@/components/providers/Providers'
-import { CLERK_ROUTES } from '@/lib/auth'
+import { CLERK_ROUTES, resolveGetStartedHref } from '@/lib/auth'
 import { cn } from '@/lib/cn'
 
 type AuthButtonStyleProps = VariantProps<typeof buttonVariants> & {
@@ -71,4 +72,24 @@ function ClerkAuthButton({
 export function AuthStatusButton(props: AuthButtonStyleProps) {
   const clerkEnabled = useClerkEnabled()
   return clerkEnabled ? <ClerkAuthButton {...props} /> : <SignInLink {...props} />
+}
+
+function ClerkGetStartedLink({ className, children }: { className?: string; children: ReactNode }) {
+  const { isSignedIn } = useAuth()
+  return (
+    <Link href={resolveGetStartedHref(isSignedIn)} className={className}>
+      {children}
+    </Link>
+  )
+}
+
+export function GetStartedLink({ className, children }: { className?: string; children: ReactNode }) {
+  const clerkEnabled = useClerkEnabled()
+  return clerkEnabled ? (
+    <ClerkGetStartedLink className={className}>{children}</ClerkGetStartedLink>
+  ) : (
+    <Link href={resolveGetStartedHref(false)} className={className}>
+      {children}
+    </Link>
+  )
 }

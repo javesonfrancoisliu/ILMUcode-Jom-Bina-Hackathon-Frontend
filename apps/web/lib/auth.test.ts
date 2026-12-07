@@ -7,6 +7,7 @@ import {
   isAuthenticated,
   isClerkConfigured,
   registerTokenGetter,
+  resolveGetStartedHref,
 } from './auth.ts'
 
 test('CLERK_ROUTES enforces same-origin sign-in and post-auth fallbacks', () => {
@@ -102,4 +103,10 @@ test('isAuthenticated and isClerkConfigured reflect token and env configuration 
       process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = previousKey
     }
   }
+})
+
+test('resolveGetStartedHref routes signed-out visitors to sign-up and signed-in users to match', () => {
+  assert.equal(resolveGetStartedHref(false), '/sign-up')
+  assert.equal(resolveGetStartedHref(undefined), '/sign-up')
+  assert.equal(resolveGetStartedHref(true), '/match')
 })

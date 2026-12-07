@@ -4,7 +4,7 @@
  */
 
 import Link from 'next/link'
-import { AuthStatusButton } from '@/components/auth/AuthStatusButton'
+import { AuthStatusButton, GetStartedLink } from '@/components/auth/AuthStatusButton'
 import { Logo } from '@/components/layout/Logo'
 import { LiveStatsStrip } from '@/components/public/LiveStatsStrip'
 import {
@@ -67,9 +67,9 @@ export default function LandingPage() {
               size="default"
               className="h-auto min-h-[48px] px-lg sm:px-2xl rounded-lg text-label-lg"
             />
-            <Link href="/discover" className={`${primaryBtn} px-lg sm:px-2xl`}>
+            <GetStartedLink className={`${primaryBtn} px-lg sm:px-2xl`}>
               Get started
-            </Link>
+            </GetStartedLink>
           </nav>
         </div>
       </header>
@@ -88,7 +88,7 @@ export default function LandingPage() {
                 and lifestyle.
               </p>
               <div className="flex flex-wrap items-center gap-lg pt-sm">
-                <Link href="/discover" className={primaryBtn}>
+                <Link href="/match" className={primaryBtn}>
                   Find my match
                   <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
                 </Link>
