@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -27,7 +27,9 @@ import {
   type StudentProfileUpdate,
 } from '@/lib/schemas'
 import {
+  getLocalTodayIsoDate,
   hasAmenitySelected,
+  isValidFutureOrTodayMoveInDate,
   mergeStudentPrefsGender,
   normalizeRoomTypePref,
   normalizeSleepPref,
@@ -54,6 +56,7 @@ const SLEEP_LABELS: Record<StudentSleepSchedule, string> = {
 }
 
 interface FormState {
+  full_name: string
   university: string
   move_in_date: string
   lease_months: number
@@ -72,6 +75,7 @@ interface FormState {
 }
 
 const DEFAULT_FORM: FormState = {
+  full_name: '',
   university: '',
   move_in_date: '',
   lease_months: 12,
@@ -109,6 +113,7 @@ function fromProfile(profile: StudentProfileOut): FormState {
       : DEFAULT_FORM.cleanliness
 
   return {
+    full_name: profile.full_name || '',
     university: profile.university || DEFAULT_FORM.university,
     move_in_date: profile.move_in_date || '',
     lease_months: profile.lease_months ?? 12,
@@ -144,6 +149,7 @@ function StudentOnboardingContent() {
   const [hydrated, setHydrated] = useState(false)
   const [errorText, setErrorText] = useState<string | null>(null)
   const [savedAt, setSavedAt] = useState<string | null>(null)
+  const todayIso = useMemo(() => getLocalTodayIsoDate(), [])
 
   const { data: profile, isLoading, error, refetch } = useQuery({
     queryKey: qk.student.profile(),
@@ -173,11 +179,7 @@ function StudentOnboardingContent() {
     },
     onError: (err) => {
       if (err instanceof ApiError) {
-        setErrorText(
-          err.body.trace_id
-            ? `${err.body.message} (Trace ID: ${err.body.trace_id})`
-            : err.body.message
-        )
+        setErrorText(err.body.message)
         return
       }
       setErrorText('Unable to save student preferences.')
@@ -198,8 +200,13 @@ function StudentOnboardingContent() {
       setErrorText('Select a target move-in date before saving.')
       return null
     }
+    if (!isValidFutureOrTodayMoveInDate(form.move_in_date, todayIso)) {
+      setErrorText('Move-in date cannot be in the past. Choose today or a future date.')
+      return null
+    }
     const commuteMins = Number(form.commute_max_minutes)
     const candidate: StudentProfileUpdate = {
+      ...(form.full_name.trim() ? { full_name: form.full_name.trim() } : {}),
       university: form.university.trim(),
       budget_min: Math.round(budgetResult.minRm * 100),
       budget_max: Math.round(budgetResult.maxRm * 100),
@@ -302,7 +309,7 @@ function StudentOnboardingContent() {
               <p className="text-title-md">Unable to load your student profile</p>
               <p className="text-body-sm">
                 {loadApiError
-                  ? `${loadApiError.body.message}${loadApiError.body.trace_id ? ` (Trace ID: ${loadApiError.body.trace_id})` : ''}`
+                  ? loadApiError.body.message
                   : 'Sign in with a student account and confirm the backend API is running.'}
               </p>
             </div>
@@ -366,6 +373,19 @@ function StudentOnboardingContent() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-xl">
+                <div className="space-y-xs md:col-span-2">
+                  <label htmlFor="ob-fullname" className="text-label-md text-on-surface">
+                    Full name (shown to agents)
+                  </label>
+                  <Input
+                    id="ob-fullname"
+                    maxLength={120}
+                    placeholder="e.g., Aina Rahman"
+                    value={form.full_name}
+                    onChange={(e) => setForm((prev) => ({ ...prev, full_name: e.target.value }))}
+                  />
+                </div>
+
                 <div className="space-y-xs">
                   <label htmlFor="ob-uni" className="text-label-md text-on-surface">
                     University
@@ -407,9 +427,23 @@ function StudentOnboardingContent() {
                   <Input
                     id="ob-movein"
                     type="date"
+                    min={todayIso}
                     value={form.move_in_date}
-                    onChange={(e) => setForm((prev) => ({ ...prev, move_in_date: e.target.value }))}
+                    onChange={(e) => {
+                      const nextDate = e.target.value
+                      setForm((prev) => ({ ...prev, move_in_date: nextDate }))
+                      if (nextDate && !isValidFutureOrTodayMoveInDate(nextDate, todayIso)) {
+                        setErrorText('Move-in date cannot be in the past. Choose today or a future date.')
+                      } else {
+                        setErrorText(null)
+                      }
+                    }}
                   />
+                  {form.move_in_date && !isValidFutureOrTodayMoveInDate(form.move_in_date, todayIso) && (
+                    <p className="text-body-sm text-error">
+                      Choose today ({todayIso}) or a future date.
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-xs">

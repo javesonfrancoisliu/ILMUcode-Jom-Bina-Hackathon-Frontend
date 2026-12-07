@@ -8,7 +8,7 @@ import { useClerkEnabled } from '@/components/providers/Providers'
 import { Button } from '@/components/ui/button'
 import { formatApiErrorMessage } from '@/lib/agent-helpers'
 import { api } from '@/lib/api'
-import { isRoleAuthorized, resolveRoleHome, type UserRole } from '@/lib/auth'
+import { AUTH_ME_STALE_TIME_MS, isRoleAuthorized, resolveRoleHome, type UserRole } from '@/lib/auth'
 import { qk } from '@/lib/queries'
 import { MeOutSchema } from '@/lib/schemas'
 
@@ -25,18 +25,26 @@ export function RoleGate({
   const meQuery = useQuery({
     queryKey: qk.auth.me(),
     enabled: clerkEnabled,
+    staleTime: AUTH_ME_STALE_TIME_MS,
     queryFn: async () => MeOutSchema.parse(await api<unknown>('/me')),
     retry: false,
   })
 
   const currentRole = meQuery.data?.role
-  const authorized = !clerkEnabled || isRoleAuthorized(currentRole, allowedRole)
+  const accountActive = !meQuery.data?.status || meQuery.data.status === 'active'
+  const authorized =
+    !clerkEnabled || (accountActive && isRoleAuthorized(currentRole, allowedRole))
 
   useEffect(() => {
-    if (clerkEnabled && currentRole && !isRoleAuthorized(currentRole, allowedRole)) {
+    if (
+      clerkEnabled &&
+      accountActive &&
+      currentRole &&
+      !isRoleAuthorized(currentRole, allowedRole)
+    ) {
       router.replace(resolveRoleHome(currentRole))
     }
-  }, [allowedRole, clerkEnabled, currentRole, router])
+  }, [accountActive, allowedRole, clerkEnabled, currentRole, router])
 
   if (!clerkEnabled) {
     return <>{children}</>

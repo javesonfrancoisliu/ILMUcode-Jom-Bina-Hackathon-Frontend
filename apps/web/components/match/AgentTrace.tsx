@@ -8,7 +8,7 @@ interface StepItem {
 export function AgentTrace({ runId, steps }: { runId: string; steps: StepItem[] }) {
   return (
     <section
-      className="bg-charcoal text-on-charcoal rounded-xl p-2xl sm:p-3xl shadow-card space-y-xl max-w-2xl"
+      className="bg-charcoal text-on-charcoal rounded-xl p-2xl sm:p-3xl shadow-card space-y-xl max-w-2xl mx-auto"
       aria-live="polite"
     >
       <div className="space-y-sm">

@@ -80,7 +80,6 @@ function BundleDetailContent() {
             <h1 className="text-title-lg text-on-surface">Match bundle not found</h1>
             <p className="text-body-md text-on-surface-variant">
               {apiError ? apiError.body.message : 'Unable to load this match bundle.'}
-              {apiError?.body.trace_id ? ` (Trace ID: ${apiError.body.trace_id})` : ''}
             </p>
           </div>
         </div>

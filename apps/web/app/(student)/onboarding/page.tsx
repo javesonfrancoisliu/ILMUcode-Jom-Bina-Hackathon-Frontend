@@ -7,7 +7,7 @@ import { AlertCircle, ArrowRight, Building2, GraduationCap, ShieldCheck } from '
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { formatApiErrorMessage } from '@/lib/agent-helpers'
-import { isRoleSelectionDisabled, resolveRoleDestination } from '@/lib/auth'
+import { AUTH_ME_STALE_TIME_MS, isRoleSelectionDisabled, resolveRoleDestination } from '@/lib/auth'
 import { qk } from '@/lib/queries'
 import { MeOutSchema, RoleSelectSchema, type RoleSelect } from '@/lib/schemas'
 
@@ -40,6 +40,7 @@ export default function OnboardingRolePage() {
 
   const meQuery = useQuery({
     queryKey: qk.auth.me(),
+    staleTime: AUTH_ME_STALE_TIME_MS,
     queryFn: async () => MeOutSchema.parse(await api<unknown>('/me')),
   })
 
@@ -53,6 +54,7 @@ export default function OnboardingRolePage() {
       return MeOutSchema.parse(data)
     },
     onSuccess: (updated) => {
+      queryClient.clear()
       queryClient.setQueryData(qk.auth.me(), updated)
       router.push(resolveRoleDestination(updated.role))
     },

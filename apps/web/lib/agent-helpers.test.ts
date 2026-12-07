@@ -11,16 +11,13 @@ import {
   shouldHydrateAgentProfile,
 } from './agent-helpers.ts'
 
-test('formatApiErrorMessage includes backend trace_id when available', () => {
+test('formatApiErrorMessage omits backend trace_id from user-facing messages', () => {
   const err = new ApiError(402, {
     code: 'LISTING_LIMIT_REACHED',
     message: 'Free plan allows 5 active listings.',
     trace_id: 'tr_abc123',
   })
-  assert.equal(
-    formatApiErrorMessage(err),
-    'Free plan allows 5 active listings. (trace_id: tr_abc123)'
-  )
+  assert.equal(formatApiErrorMessage(err), 'Free plan allows 5 active listings.')
   assert.equal(isListingLimitError(err), true)
   assert.equal(isListingLimitError(new Error('other')), false)
 })

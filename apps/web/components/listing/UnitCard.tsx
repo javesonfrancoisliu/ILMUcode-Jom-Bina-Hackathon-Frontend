@@ -1,12 +1,22 @@
+'use client'
+
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { BadgeCheck, Calendar, MapPin, ShieldCheck } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { formatAmenityLabel, formatRoomTypeLabel } from '@/lib/labels'
 import { GENDER_POLICY_LABELS, type PublicUnitSummary } from '@/lib/schemas'
+import { isSafeImageUrl } from '@/lib/unit-inquiry'
 import { formatMoney } from '@/lib/utils'
 
 export function UnitCard({ unit }: { unit: PublicUnitSummary }) {
-  const cover = [...unit.photos].sort((a, b) => a.position - b.position)[0]?.url
+  const rawCover = [...unit.photos].sort((a, b) => a.position - b.position)[0]?.url
+  const cover = isSafeImageUrl(rawCover) ? rawCover : undefined
+  const [imageFailed, setImageFailed] = useState(false)
+
+  useEffect(() => {
+    setImageFailed(false)
+  }, [cover])
 
   return (
     <Link
@@ -14,15 +24,16 @@ export function UnitCard({ unit }: { unit: PublicUnitSummary }) {
       className="group bg-surface-elevated border border-outline rounded-xl overflow-hidden shadow-card hover:border-primary transition-colors flex flex-col"
     >
       <div className="aspect-[4/3] bg-surface-variant relative overflow-hidden">
-        {cover ? (
+        {cover && !imageFailed ? (
           <img
             src={cover}
             alt={unit.title || `${unit.property.area} room`}
+            onError={() => setImageFailed(true)}
             className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-body-sm text-on-surface-variant">
-            No photo uploaded
+            {cover ? 'Photo unavailable' : 'No photo uploaded'}
           </div>
         )}
         <div className="absolute top-md left-md flex flex-wrap gap-xs">

@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/cn'
+import { isSafeImageUrl } from '@/lib/unit-inquiry'
 
 export interface GalleryPhoto {
   id: string
@@ -32,6 +33,11 @@ export function PhotoGalleryLightbox({
     [photos]
   )
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const [failedUrls, setFailedUrls] = useState<Record<string, true>>({})
+
+  const markFailed = (url: string) => {
+    setFailedUrls((prev) => (prev[url] ? prev : { ...prev, [url]: true }))
+  }
 
   const total = sortedPhotos.length
   const activePhoto = activeIndex !== null ? sortedPhotos[activeIndex] ?? null : null
@@ -79,11 +85,18 @@ export function PhotoGalleryLightbox({
               index === 0 ? 'sm:col-span-2 aspect-[16/10]' : 'aspect-[4/3]'
             )}
           >
-            <img
-              src={photo.url}
-              alt={`${title} photo ${index + 1}`}
-              className="w-full h-full object-cover hover:scale-[1.03] group-hover:scale-[1.03] transition-transform duration-200"
-            />
+            {!isSafeImageUrl(photo.url) || failedUrls[photo.url] ? (
+              <div className="w-full h-full flex items-center justify-center text-body-sm text-on-surface-variant">
+                Photo unavailable
+              </div>
+            ) : (
+              <img
+                src={photo.url}
+                alt={`${title} photo ${index + 1}`}
+                onError={() => markFailed(photo.url)}
+                className="w-full h-full object-cover hover:scale-[1.03] group-hover:scale-[1.03] transition-transform duration-200"
+              />
+            )}
             {index === 0 && total > 1 && (
               <span className="absolute bottom-md right-md px-md py-xs rounded-full bg-charcoal/80 text-white text-label-sm tabular-nums">
                 1 / {total} photos
@@ -115,11 +128,16 @@ export function PhotoGalleryLightbox({
           {activePhoto && activeIndex !== null && (
             <div className="space-y-md">
               <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-surface-variant border border-outline flex items-center justify-center">
-                <img
-                  src={activePhoto.url}
-                  alt={`${title} photo ${activeIndex + 1} of ${total}`}
-                  className="w-full h-full object-contain"
-                />
+                {!isSafeImageUrl(activePhoto.url) || failedUrls[activePhoto.url] ? (
+                  <p className="text-body-sm text-on-surface-variant">Photo unavailable</p>
+                ) : (
+                  <img
+                    src={activePhoto.url}
+                    alt={`${title} photo ${activeIndex + 1} of ${total}`}
+                    onError={() => markFailed(activePhoto.url)}
+                    className="w-full h-full object-contain"
+                  />
+                )}
               </div>
 
               <div className="flex items-center justify-between gap-md">

@@ -17,6 +17,8 @@ import {
   GENDER_POLICY_LABELS,
   GenderPolicySchema,
   InquiryCreateSchema,
+  InquiryMessageCreateSchema,
+  InquiryMessageOutSchema,
   ListingFormStep2Schema,
   MatchRunAcceptedSchema,
   MeOutSchema,
@@ -416,4 +418,33 @@ test('StudentInquiriesPageSchema parses student inquiries with optional received
       created_at: '2026-12-07T00:00:00Z',
     })
   )
+})
+
+test('InquiryMessage schemas validate reply payload and parse thread messages cleanly', () => {
+  const payload = InquiryMessageCreateSchema.parse({ body: '  Yes, viewing at 3pm works!  ' })
+  assert.equal(payload.body, 'Yes, viewing at 3pm works!')
+  assert.throws(() => InquiryMessageCreateSchema.parse({ body: '   ' }))
+
+  const reply = InquiryMessageOutSchema.parse({
+    message_id: 'imsg_1',
+    sender_role: 'agent',
+    sender_name: 'Faizal Properties',
+    body: 'Yes, viewing at 3pm works!',
+    created_at: '2026-12-07T10:30:00Z',
+  })
+  assert.equal(reply.sender_role, 'agent')
+
+  const agentInq = AgentInquiryOutSchema.parse({
+    inquiry_id: 'inq_1',
+    unit_id: 'un_1',
+    unit_title: 'Master',
+    rent_sen: 100000,
+    student_id: 'usr_1',
+    student_name: 'Amiko Maggy',
+    intent: 'viewing',
+    status: 'open',
+    created_at: '2026-12-07T10:00:00Z',
+    messages: [reply],
+  })
+  assert.equal(agentInq.messages.length, 1)
 })

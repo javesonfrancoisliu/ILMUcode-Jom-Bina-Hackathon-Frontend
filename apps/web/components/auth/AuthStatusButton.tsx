@@ -3,7 +3,7 @@
 import { type ReactNode } from 'react'
 import Link from 'next/link'
 import { useAuth, useClerk, useUser } from '@clerk/nextjs'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { type VariantProps } from 'class-variance-authority'
 import { ChevronDown, LogIn, LogOut, Settings, UserRound } from 'lucide-react'
 import { useClerkEnabled } from '@/components/providers/Providers'
@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { api } from '@/lib/api'
 import {
+  AUTH_ME_STALE_TIME_MS,
   CLERK_ROUTES,
   buildProfileMenuItems,
   formatProfileInitials,
@@ -57,14 +58,17 @@ function SignInLink({
 function SignedInProfileMenu() {
   const { user } = useUser()
   const { openUserProfile, signOut } = useClerk()
+  const queryClient = useQueryClient()
 
   const meQuery = useQuery({
     queryKey: qk.auth.me(),
+    staleTime: AUTH_ME_STALE_TIME_MS,
     queryFn: async () => MeOutSchema.parse(await api<unknown>('/me')),
     retry: false,
   })
 
   const handleSignOut = async () => {
+    queryClient.clear()
     try {
       await signOut({ redirectUrl: '/' })
     } catch {
@@ -130,7 +134,15 @@ function SignedInProfileMenu() {
 
         <DropdownMenuItem
           className="rounded-lg px-md py-sm gap-sm"
-          onSelect={() => openUserProfile()}
+          onSelect={() =>
+            openUserProfile({
+              appearance: {
+                elements: {
+                  navbarButton__apiKeys: { display: 'none' },
+                },
+              },
+            })
+          }
         >
           <Settings className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
           <span>Account settings</span>
