@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { ClerkProvider } from '@clerk/nextjs'
 import './globals.css'
 import { Providers } from '@/components/providers/Providers'
-import { isClerkConfigured } from '@/lib/auth'
+import { CLERK_ROUTES, isClerkConfigured } from '@/lib/auth'
 
 export const metadata: Metadata = {
   title: 'RentAja',
@@ -24,7 +24,12 @@ export default function RootLayout({
     <html lang="en">
       <body>
         {clerkEnabled ? (
-          <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up">
+          <ClerkProvider
+            signInUrl={CLERK_ROUTES.signInUrl}
+            signUpUrl={CLERK_ROUTES.signUpUrl}
+            signInFallbackRedirectUrl={CLERK_ROUTES.signInFallbackRedirectUrl}
+            signUpFallbackRedirectUrl={CLERK_ROUTES.signUpFallbackRedirectUrl}
+          >
             {content}
           </ClerkProvider>
         ) : (
