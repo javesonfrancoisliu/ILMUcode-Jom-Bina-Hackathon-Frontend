@@ -56,7 +56,28 @@ test('validateListingStep validates steps cleanly without raw Zod JSON', () => {
   assert.ok(step2Bad.fieldErrors.deposit_months)
   assert.ok(step2Bad.fieldErrors.min_lease_months)
 
+  const step3DraftZero = validateListingStep(
+    3,
+    {
+      ...DEFAULT_LISTING_FORM,
+      photos: [],
+    },
+    false
+  )
+  assert.equal(step3DraftZero.valid, true)
+
   const step3PublishBad = validateListingStep(
+    3,
+    {
+      ...DEFAULT_LISTING_FORM,
+      photos: [],
+    },
+    true
+  )
+  assert.equal(step3PublishBad.valid, false)
+  assert.ok(step3PublishBad.fieldErrors.photos)
+
+  const step3PublishOneOk = validateListingStep(
     3,
     {
       ...DEFAULT_LISTING_FORM,
@@ -64,8 +85,7 @@ test('validateListingStep validates steps cleanly without raw Zod JSON', () => {
     },
     true
   )
-  assert.equal(step3PublishBad.valid, false)
-  assert.ok(step3PublishBad.fieldErrors.photos)
+  assert.equal(step3PublishOneOk.valid, true)
 })
 
 test('applyGeocodeResult and applyUniversityPreset populate coordinates and preserve existing unit fields', () => {

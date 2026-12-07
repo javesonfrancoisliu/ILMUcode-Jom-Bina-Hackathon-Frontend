@@ -116,10 +116,10 @@ export function ListingsTable({
                 <span
                   className={cn(
                     'text-xs font-medium tabular-nums',
-                    listing.photos_count >= 3 ? 'text-primary' : 'text-warning'
+                    listing.photos_count >= 1 ? 'text-primary' : 'text-warning'
                   )}
                 >
-                  {listing.photos_count} / 3 min
+                  {listing.photos_count} / 1 min
                 </span>
               </TableCell>
               <TableCell className="text-right tabular-nums">{listing.inquiries_count}</TableCell>

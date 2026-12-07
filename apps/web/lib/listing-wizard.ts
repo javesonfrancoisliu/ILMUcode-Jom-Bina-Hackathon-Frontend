@@ -145,8 +145,8 @@ export function validateListingStep(
     }
   }
 
-  if (step === 3 && publishAfter && formData.photos.length < 3) {
-    fieldErrors.photos = 'Add at least 3 room photos before publishing.'
+  if (step === 3 && publishAfter && formData.photos.length < 1) {
+    fieldErrors.photos = 'Add at least 1 room photo before publishing.'
   }
 
   const messages = Object.values(fieldErrors)
