@@ -5,6 +5,7 @@ import { CLERK_ROUTES } from '@/lib/auth'
 const isProtectedRoute = createRouteMatcher([
   '/onboarding(.*)',
   '/match(.*)',
+  '/inbox(.*)',
   '/agent(.*)',
   '/admin(.*)',
 ])
