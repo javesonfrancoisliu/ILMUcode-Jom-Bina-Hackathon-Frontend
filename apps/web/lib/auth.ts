@@ -127,3 +127,7 @@ export async function isAuthenticated(): Promise<boolean> {
 export function isClerkConfigured(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim())
 }
+
+export function resolveGetStartedHref(isSignedIn?: boolean): string {
+  return isSignedIn ? '/match' : CLERK_ROUTES.signUpUrl
+}
