@@ -34,16 +34,19 @@ NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=your_preset
   - `(admin)/` - Admin console (P4 owns)
 - `components/` - React components
   - `ui/` - Base shadcn/ui primitives
+  - `auth/` - Auth frames, status button, and `RoleGate` RBAC guard
   - `layout/` - Navigation and shells
   - `agent/` - Agent-specific components
   - `admin/` - Admin-specific components
   - `contact/` - Contact request components
-  - `listing/` - Listing components
+  - `listing/` - Listing components and `PhotoGalleryLightbox`
 - `lib/` - Utilities and helpers
   - `api.ts` - API client (P3 owns)
   - `queries.ts` - TanStack Query keys (P3 owns)
   - `schemas.ts` - Zod validation schemas (P3 owns)
-  - `auth.ts` - Auth helpers (P3 owns)
+  - `auth.ts` - Auth helpers and role routing/authorization (`resolveRoleHome`, `isRoleAuthorized`) (P3 owns)
+  - `labels.ts` - Human-readable label formatters (`formatAmenityLabel`, `formatRoomTypeLabel`, `formatStatusLabel`, `formatBreakdownLabel`)
+  - `student-prefs.ts` - Student onboarding preference normalizers and gender preservation
   - `utils.ts` - Utility functions
 
 ## 🎨 Design Tokens
@@ -127,7 +130,7 @@ See `tailwind.config.ts` for the full token system.
 npm run build      # Production build
 npm run lint       # ESLint
 npm run type-check # TypeScript check
-node --test lib/api.test.ts lib/auth.test.ts lib/schemas.test.ts lib/match-helpers.test.ts lib/agent-helpers.test.ts lib/universities.test.ts # API, auth, schema, and helper unit tests
+node --test lib/api.test.ts lib/auth.test.ts lib/schemas.test.ts lib/match-helpers.test.ts lib/agent-helpers.test.ts lib/universities.test.ts lib/labels.test.ts lib/student-prefs.test.ts # API, auth, schema, label, and helper unit tests
 ```
 
 ## 📚 Documentation

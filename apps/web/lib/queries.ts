@@ -19,6 +19,7 @@ export const qk = {
     all: (filters?: Record<string, string | number | undefined>) =>
       ['units', filters || {}] as const,
     detail: (id: string) => ['units', id] as const,
+    contactRequest: (id: string) => ['units', id, 'contact-request'] as const,
   },
 
   agent: {

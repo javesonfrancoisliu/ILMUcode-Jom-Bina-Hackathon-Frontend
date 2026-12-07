@@ -8,6 +8,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { StatusBadge, type ListingStatus } from '@/components/listing/StatusBadge'
 import { api } from '@/lib/api'
 import { formatApiErrorMessage } from '@/lib/agent-helpers'
+import { formatStatusLabel } from '@/lib/labels'
 import { qk } from '@/lib/queries'
 import {
   AdminListingOutSchema,
@@ -47,7 +48,9 @@ export default function ListingsModerationPage() {
     },
     onSuccess: (updated) => {
       setActionError(null)
-      setNotice(`Updated listing "${updated.title || updated.id}" to ${updated.status}.`)
+      setNotice(
+        `Updated listing "${updated.title || updated.id}" to ${formatStatusLabel(updated.status)}.`
+      )
       queryClient.invalidateQueries({ queryKey: ['admin', 'listings'] })
       queryClient.invalidateQueries({ queryKey: ['units'] })
     },
@@ -124,41 +127,49 @@ export default function ListingsModerationPage() {
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap gap-2 flex-shrink-0">
-                      {listing.status !== 'published' && listing.status !== 'archived' && (
-                        <Button
-                          size="sm"
-                          disabled={busy}
-                          onClick={() =>
-                            moderateMutation.mutate({ unitId: listing.id, status: 'published' })
-                          }
-                        >
-                          Publish
-                        </Button>
-                      )}
-                      {listing.status === 'published' && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={busy}
-                          onClick={() =>
-                            moderateMutation.mutate({ unitId: listing.id, status: 'paused' })
-                          }
-                        >
-                          Pause
-                        </Button>
-                      )}
-                      {listing.status !== 'archived' && (
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          disabled={busy}
-                          onClick={() =>
-                            moderateMutation.mutate({ unitId: listing.id, status: 'archived' })
-                          }
-                        >
-                          Archive
-                        </Button>
+                    <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+                      {listing.status === 'rented' ? (
+                        <span className="inline-flex items-center rounded-full border border-outline bg-surface-variant px-md py-xs text-label-md text-on-surface-variant">
+                          Rented (locked)
+                        </span>
+                      ) : (
+                        <>
+                          {listing.status !== 'published' && listing.status !== 'archived' && (
+                            <Button
+                              size="sm"
+                              disabled={busy}
+                              onClick={() =>
+                                moderateMutation.mutate({ unitId: listing.id, status: 'published' })
+                              }
+                            >
+                              Publish
+                            </Button>
+                          )}
+                          {listing.status === 'published' && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busy}
+                              onClick={() =>
+                                moderateMutation.mutate({ unitId: listing.id, status: 'paused' })
+                              }
+                            >
+                              Pause
+                            </Button>
+                          )}
+                          {listing.status !== 'archived' && (
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              disabled={busy}
+                              onClick={() =>
+                                moderateMutation.mutate({ unitId: listing.id, status: 'archived' })
+                              }
+                            >
+                              Archive
+                            </Button>
+                          )}
+                        </>
                       )}
                     </div>
                   </div>

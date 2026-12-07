@@ -12,11 +12,13 @@ import {
   Cloud,
   Sparkles,
 } from 'lucide-react'
+import { RoleGate } from '@/components/auth/RoleGate'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { UniversityCombobox } from '@/components/student/UniversityCombobox'
 import { ApiError, api } from '@/lib/api'
+import { formatAmenityLabel, formatRoomTypeLabel, formatStatusLabel } from '@/lib/labels'
 import { qk } from '@/lib/queries'
 import {
   StudentProfileOutSchema,
@@ -24,6 +26,15 @@ import {
   type StudentProfileOut,
   type StudentProfileUpdate,
 } from '@/lib/schemas'
+import {
+  hasAmenitySelected,
+  mergeStudentPrefsGender,
+  normalizeRoomTypePref,
+  normalizeSleepPref,
+  toggleAmenitySelection,
+  type StudentRoomType,
+  type StudentSleepSchedule,
+} from '@/lib/student-prefs'
 import { formatMoney } from '@/lib/utils'
 
 const AMENITY_OPTIONS = [
@@ -35,6 +46,12 @@ const AMENITY_OPTIONS = [
   { id: 'parking', label: 'Parking bay' },
 ]
 
+const SLEEP_LABELS: Record<StudentSleepSchedule, string> = {
+  early: 'Early bird',
+  flexible: 'Flexible',
+  late: 'Night owl',
+}
+
 interface FormState {
   university: string
   move_in_date: string
@@ -42,9 +59,9 @@ interface FormState {
   budget_min_rm: string
   budget_max_rm: string
   roommate_gender: 'female' | 'male' | 'any'
-  room_type: string
+  room_type: StudentRoomType
   commute_max_minutes: string
-  sleep: 'early_bird' | 'flexible' | 'night_owl'
+  sleep: StudentSleepSchedule
   guests: 'rarely' | 'sometimes' | 'often'
   cleanliness: number
   smoking: boolean
@@ -79,11 +96,7 @@ function fromProfile(profile: StudentProfileOut): FormState {
   const rg = prefs.roommate_gender
   const roommateGender =
     rg === 'female' || rg === 'male' || rg === 'any' ? rg : DEFAULT_FORM.roommate_gender
-  const sleepVal = prefs.sleep
-  const sleep =
-    sleepVal === 'early_bird' || sleepVal === 'flexible' || sleepVal === 'night_owl'
-      ? sleepVal
-      : DEFAULT_FORM.sleep
+  const sleep = normalizeSleepPref(prefs.sleep)
   const guestsVal = prefs.guests
   const guests =
     guestsVal === 'rarely' || guestsVal === 'sometimes' || guestsVal === 'often'
@@ -103,7 +116,7 @@ function fromProfile(profile: StudentProfileOut): FormState {
     budget_max_rm:
       profile.budget_max != null ? String(Math.round(profile.budget_max / 100)) : '950',
     roommate_gender: roommateGender,
-    room_type: typeof prefs.room_type === 'string' ? prefs.room_type : 'single',
+    room_type: normalizeRoomTypePref(prefs.room_type),
     commute_max_minutes:
       typeof prefs.commute_max_minutes === 'number'
         ? String(prefs.commute_max_minutes)
@@ -118,7 +131,7 @@ function fromProfile(profile: StudentProfileOut): FormState {
   }
 }
 
-export default function StudentOnboardingPage() {
+function StudentOnboardingContent() {
   const router = useRouter()
   const queryClient = useQueryClient()
   const [step, setStep] = useState<1 | 2 | 3>(1)
@@ -190,7 +203,7 @@ export default function StudentOnboardingPage() {
       lease_months: form.lease_months,
       matchable: form.matchable,
       bio: form.bio.trim() || null,
-      prefs: {
+      prefs: mergeStudentPrefsGender(profile?.prefs, {
         roommate_gender: form.roommate_gender,
         room_type: form.room_type || null,
         commute_max_minutes: Number.isFinite(commuteMins) && commuteMins > 0 ? commuteMins : 30,
@@ -199,7 +212,7 @@ export default function StudentOnboardingPage() {
         cleanliness: form.cleanliness,
         smoking: form.smoking,
         amenities: form.amenities,
-      },
+      }),
     }
     const validated = StudentProfileUpdateSchema.safeParse(candidate)
     if (!validated.success) {
@@ -226,9 +239,7 @@ export default function StudentOnboardingPage() {
   function toggleAmenity(id: string) {
     setForm((prev) => ({
       ...prev,
-      amenities: prev.amenities.includes(id)
-        ? prev.amenities.filter((item) => item !== id)
-        : [...prev.amenities, id],
+      amenities: toggleAmenitySelection(prev.amenities, id),
     }))
   }
 
@@ -359,13 +370,17 @@ export default function StudentOnboardingPage() {
                   <select
                     id="ob-room-type"
                     value={form.room_type}
-                    onChange={(e) => setForm((prev) => ({ ...prev, room_type: e.target.value }))}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        room_type: normalizeRoomTypePref(e.target.value),
+                      }))
+                    }
                     className="flex h-11 w-full rounded-md border border-outline bg-surface-elevated px-md text-body-md text-on-surface"
                   >
                     <option value="single">Single room</option>
                     <option value="master">Master room</option>
-                    <option value="middle">Middle room</option>
-                    <option value="shared">Shared room</option>
+                    <option value="sharing">Shared room</option>
                   </select>
                 </div>
 
@@ -487,14 +502,14 @@ export default function StudentOnboardingPage() {
                     onChange={(e) =>
                       setForm((prev) => ({
                         ...prev,
-                        sleep: e.target.value as FormState['sleep'],
+                        sleep: normalizeSleepPref(e.target.value),
                       }))
                     }
                     className="flex h-11 w-full rounded-md border border-outline bg-surface-elevated px-md text-body-md text-on-surface"
                   >
-                    <option value="early_bird">Early bird</option>
+                    <option value="early">Early bird</option>
                     <option value="flexible">Flexible</option>
-                    <option value="night_owl">Night owl</option>
+                    <option value="late">Night owl</option>
                   </select>
                 </div>
 
@@ -562,7 +577,7 @@ export default function StudentOnboardingPage() {
                 <span className="text-label-md text-on-surface">Preferred amenities</span>
                 <div className="flex flex-wrap gap-sm">
                   {AMENITY_OPTIONS.map((amenity) => {
-                    const active = form.amenities.includes(amenity.id)
+                    const active = hasAmenitySelected(form.amenities, amenity.id)
                     return (
                       <button
                         key={amenity.id}
@@ -651,7 +666,7 @@ export default function StudentOnboardingPage() {
                     </button>
                   </div>
                   <p className="text-body-md text-on-surface-variant">
-                    {form.university || 'University not selected'} · {form.room_type} room
+                    {form.university || 'University not selected'} · {formatRoomTypeLabel(form.room_type)}
                   </p>
                   <p className="text-body-md text-on-surface-variant tabular-nums">
                     {formatMoney(Math.round((Number(form.budget_min_rm) || 0) * 100))} to{' '}
@@ -674,13 +689,13 @@ export default function StudentOnboardingPage() {
                     </button>
                   </div>
                   <p className="text-body-md text-on-surface-variant">
-                    Schedule: {form.sleep.replace('_', ' ')} · Cleanliness {form.cleanliness}/5
+                    Schedule: {SLEEP_LABELS[form.sleep]} · Cleanliness {form.cleanliness}/5
                   </p>
                   <p className="text-body-md text-on-surface-variant">
-                    Guests: {form.guests} · Smoking: {form.smoking ? 'Yes' : 'No'}
+                    Guests: {formatStatusLabel(form.guests)} · Smoking: {form.smoking ? 'Yes' : 'No'}
                   </p>
                   <p className="text-body-md text-on-surface-variant">
-                    Amenities: {form.amenities.join(', ') || 'None selected'}
+                    Amenities: {form.amenities.map(formatAmenityLabel).filter(Boolean).join(', ') || 'None selected'}
                   </p>
                 </div>
               </div>
@@ -734,5 +749,13 @@ export default function StudentOnboardingPage() {
         </section>
       )}
     </div>
+  )
+}
+
+export default function StudentOnboardingPage() {
+  return (
+    <RoleGate allowedRole="student">
+      <StudentOnboardingContent />
+    </RoleGate>
   )
 }

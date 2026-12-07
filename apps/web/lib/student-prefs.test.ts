@@ -1,0 +1,49 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  hasAmenitySelected,
+  mergeStudentPrefsGender,
+  normalizeRoomTypePref,
+  normalizeSleepPref,
+  toggleAmenitySelection,
+} from './student-prefs.ts'
+
+test('normalizeSleepPref maps legacy and current sleep values cleanly', () => {
+  assert.equal(normalizeSleepPref('early'), 'early')
+  assert.equal(normalizeSleepPref('early_bird'), 'early')
+  assert.equal(normalizeSleepPref('late'), 'late')
+  assert.equal(normalizeSleepPref('night_owl'), 'late')
+  assert.equal(normalizeSleepPref('flexible'), 'flexible')
+  assert.equal(normalizeSleepPref(undefined), 'flexible')
+})
+
+test('normalizeRoomTypePref maps legacy middle and shared values to backend options', () => {
+  assert.equal(normalizeRoomTypePref('single'), 'single')
+  assert.equal(normalizeRoomTypePref('middle'), 'single')
+  assert.equal(normalizeRoomTypePref('master'), 'master')
+  assert.equal(normalizeRoomTypePref('sharing'), 'sharing')
+  assert.equal(normalizeRoomTypePref('shared'), 'sharing')
+  assert.equal(normalizeRoomTypePref(null), 'single')
+})
+
+test('hasAmenitySelected and toggleAmenitySelection preserve washer and washing_machine cleanly', () => {
+  assert.equal(hasAmenitySelected(['wifi', 'washer'], 'washing_machine'), true)
+  assert.equal(hasAmenitySelected(['wifi', 'washing_machine'], 'washing_machine'), true)
+  assert.equal(hasAmenitySelected(['wifi'], 'washing_machine'), false)
+  assert.deepEqual(toggleAmenitySelection(['wifi', 'washer'], 'washing_machine'), ['wifi'])
+  assert.deepEqual(toggleAmenitySelection(['wifi'], 'washing_machine'), ['wifi', 'washing_machine'])
+})
+
+test('mergeStudentPrefsGender preserves existing gender on profile prefs without overwriting', () => {
+  assert.deepEqual(
+    mergeStudentPrefsGender(
+      { gender: 'female', sleep: 'early_bird' },
+      { roommate_gender: 'female', sleep: 'early' }
+    ),
+    { gender: 'female', roommate_gender: 'female', sleep: 'early' }
+  )
+  assert.deepEqual(
+    mergeStudentPrefsGender({}, { roommate_gender: 'any', sleep: 'flexible' }),
+    { roommate_gender: 'any', sleep: 'flexible' }
+  )
+})

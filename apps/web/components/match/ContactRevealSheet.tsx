@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
   BadgeCheck,
@@ -14,7 +14,13 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
-import { buildMailtoHref, buildTelHref, buildWhatsAppHref } from '@/lib/match-helpers'
+import {
+  buildMailtoHref,
+  buildTelHref,
+  buildWhatsAppHref,
+  isContactLimitConflict,
+} from '@/lib/match-helpers'
+import { qk } from '@/lib/queries'
 import { ContactCardSchema, type BundleResult, type ContactCard } from '@/lib/schemas'
 
 export function ContactRevealSheet({
@@ -26,6 +32,7 @@ export function ContactRevealSheet({
   unitTitle?: string | null
   agent: BundleResult['agent']
 }) {
+  const queryClient = useQueryClient()
   const [sharePhone, setSharePhone] = useState(false)
   const [revealedCard, setRevealedCard] = useState<ContactCard | null>(null)
   const [errorText, setErrorText] = useState<string | null>(null)
@@ -38,18 +45,48 @@ export function ContactRevealSheet({
     setSharePhone(false)
   }, [unitId])
 
+  const existingContactQuery = useQuery({
+    queryKey: qk.units.contactRequest(unitId),
+    enabled: Boolean(unitId),
+    retry: false,
+    queryFn: async () => {
+      try {
+        const payload = await api<ContactCard>(
+          `/units/${encodeURIComponent(unitId)}/contact-request`
+        )
+        return ContactCardSchema.parse(payload)
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) {
+          return null
+        }
+        throw err
+      }
+    },
+  })
+
   const revealMutation = useMutation({
     mutationFn: async (vars: { targetUnitId: string; shouldSharePhone: boolean }) => {
-      const payload = await api<ContactCard>(
-        `/units/${encodeURIComponent(vars.targetUnitId)}/contact-request`,
-        {
-          method: 'POST',
-          body: JSON.stringify({ share_phone: vars.shouldSharePhone }),
+      try {
+        const payload = await api<ContactCard>(
+          `/units/${encodeURIComponent(vars.targetUnitId)}/contact-request`,
+          {
+            method: 'POST',
+            body: JSON.stringify({ share_phone: vars.shouldSharePhone }),
+          }
+        )
+        return { targetUnitId: vars.targetUnitId, card: ContactCardSchema.parse(payload) }
+      } catch (err) {
+        if (isContactLimitConflict(err)) {
+          const existing = await api<ContactCard>(
+            `/units/${encodeURIComponent(vars.targetUnitId)}/contact-request`
+          )
+          return { targetUnitId: vars.targetUnitId, card: ContactCardSchema.parse(existing) }
         }
-      )
-      return { targetUnitId: vars.targetUnitId, card: ContactCardSchema.parse(payload) }
+        throw err
+      }
     },
     onSuccess: ({ targetUnitId, card }) => {
+      queryClient.setQueryData(qk.units.contactRequest(targetUnitId), card)
       if (activeUnitIdRef.current !== targetUnitId) return
       setRevealedCard(card)
       setErrorText(null)
@@ -68,9 +105,11 @@ export function ContactRevealSheet({
     },
   })
 
-  const telHref = buildTelHref(revealedCard?.phone)
-  const whatsappHref = buildWhatsAppHref(revealedCard?.whatsapp, unitTitle)
-  const mailtoHref = buildMailtoHref(revealedCard?.email)
+  const activeCard = revealedCard ?? existingContactQuery.data ?? null
+
+  const telHref = buildTelHref(activeCard?.phone)
+  const whatsappHref = buildWhatsAppHref(activeCard?.whatsapp, unitTitle)
+  const mailtoHref = buildMailtoHref(activeCard?.email)
 
   return (
     <div className="bg-surface-elevated border border-outline rounded-xl p-2xl shadow-card space-y-lg sticky top-24">
@@ -78,12 +117,12 @@ export function ContactRevealSheet({
         <div>
           <p className="text-label-md text-on-surface-variant">Property agent</p>
           <h2 className="text-title-lg text-on-surface">
-            {revealedCard?.agency || agent.agency || agent.name || 'RentAja Partner'}
+            {activeCard?.agency || agent.agency || agent.name || 'RentAja Partner'}
           </h2>
-          {(revealedCard?.agent_name || agent.name) && (
+          {(activeCard?.agent_name || agent.name) && (
             <p className="text-body-sm text-on-surface-variant">
-              {revealedCard?.agent_name || agent.name}
-              {revealedCard?.ren ? ` · ${revealedCard.ren}` : ''}
+              {activeCard?.agent_name || agent.name}
+              {activeCard?.ren ? ` · ${activeCard.ren}` : ''}
             </p>
           )}
         </div>
@@ -108,7 +147,7 @@ export function ContactRevealSheet({
         </p>
       )}
 
-      {!revealedCard ? (
+      {!activeCard ? (
         <div className="space-y-md pt-xs border-t border-outline-variant">
           <div className="rounded-lg bg-surface border border-outline p-md flex items-start gap-sm text-body-sm text-on-surface-variant">
             <LockKeyhole className="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
@@ -141,7 +180,7 @@ export function ContactRevealSheet({
             type="button"
             size="lg"
             className="w-full"
-            isLoading={revealMutation.isPending}
+            isLoading={revealMutation.isPending || existingContactQuery.isLoading}
             onClick={() =>
               revealMutation.mutate({ targetUnitId: unitId, shouldSharePhone: sharePhone })
             }
@@ -153,9 +192,9 @@ export function ContactRevealSheet({
         <div className="space-y-md pt-md border-t border-outline-variant">
           <div className="rounded-lg bg-mint/40 border border-outline p-md">
             <p className="text-label-md text-primary">Contact channels revealed (no-store)</p>
-            {revealedCard.hours && (
+            {activeCard.hours && (
               <p className="text-body-sm text-on-surface-variant mt-xs">
-                Office hours: {revealedCard.hours}
+                Office hours: {activeCard.hours}
               </p>
             )}
           </div>
@@ -167,7 +206,7 @@ export function ContactRevealSheet({
                 className="w-full inline-flex items-center justify-center gap-sm min-h-[44px] px-lg rounded-lg bg-primary text-on-primary text-label-lg hover:opacity-90"
               >
                 <Phone className="w-4 h-4" aria-hidden="true" />
-                Call {revealedCard.phone}
+                Call {activeCard.phone}
               </a>
             )}
 
@@ -189,7 +228,7 @@ export function ContactRevealSheet({
                 className="w-full inline-flex items-center justify-center gap-sm min-h-[44px] px-lg rounded-lg bg-surface-elevated text-on-surface border border-outline text-label-lg hover:bg-surface-variant"
               >
                 <Mail className="w-4 h-4" aria-hidden="true" />
-                Email {revealedCard.email}
+                Email {activeCard.email}
               </a>
             )}
 
