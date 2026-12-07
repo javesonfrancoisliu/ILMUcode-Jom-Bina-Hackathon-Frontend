@@ -13,8 +13,10 @@ import {
   isRoleSelectionDisabled,
   registerTokenGetter,
   resolveGetStartedHref,
+  resolvePreferredFullName,
   resolveRoleDestination,
   resolveRoleHome,
+  shouldHoldOnboardingGate,
 } from './auth.ts'
 
 test('CLERK_ROUTES enforces same-origin sign-in and post-auth fallbacks', () => {
@@ -211,4 +213,66 @@ test('formatProfileInitials and formatUserRoleLabel normalize missing values saf
   assert.equal(formatUserRoleLabel('agent'), 'Property Agent')
   assert.equal(formatUserRoleLabel('admin'), 'Admin')
   assert.equal(formatUserRoleLabel(null), 'Account')
+})
+
+test('shouldHoldOnboardingGate blocks role chooser while loading or locked/admin', () => {
+  assert.equal(
+    shouldHoldOnboardingGate({ isMePending: true, isMeError: false, role: null, roleLocked: false }),
+    true
+  )
+  assert.equal(
+    shouldHoldOnboardingGate({ isMePending: false, isMeError: false, role: 'student', roleLocked: true }),
+    true
+  )
+  assert.equal(
+    shouldHoldOnboardingGate({ isMePending: false, isMeError: false, role: 'admin', roleLocked: false }),
+    true
+  )
+  assert.equal(
+    shouldHoldOnboardingGate({ isMePending: false, isMeError: true, role: null, roleLocked: false }),
+    false
+  )
+  assert.equal(
+    shouldHoldOnboardingGate({ isMePending: false, isMeError: false, role: 'student', roleLocked: false }),
+    false
+  )
+})
+
+test('resolvePreferredFullName prefers profile full_name then Clerk name fallback', () => {
+  assert.equal(
+    resolvePreferredFullName({
+      profileFullName: 'Aina Zulkifli',
+      clerkFullName: 'Siti Rahman',
+      clerkFirstName: 'Siti',
+      clerkLastName: 'Rahman',
+    }),
+    'Aina Zulkifli'
+  )
+  assert.equal(
+    resolvePreferredFullName({
+      profileFullName: '  ',
+      clerkFullName: '  Siti Rahman ',
+      clerkFirstName: 'Siti',
+      clerkLastName: 'Rahman',
+    }),
+    'Siti Rahman'
+  )
+  assert.equal(
+    resolvePreferredFullName({
+      profileFullName: null,
+      clerkFullName: null,
+      clerkFirstName: 'Siti',
+      clerkLastName: 'Rahman',
+    }),
+    'Siti Rahman'
+  )
+  assert.equal(
+    resolvePreferredFullName({
+      profileFullName: null,
+      clerkFullName: null,
+      clerkFirstName: null,
+      clerkLastName: null,
+    }),
+    ''
+  )
 })

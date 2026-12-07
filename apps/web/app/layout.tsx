@@ -8,7 +8,8 @@ export const metadata: Metadata = {
   title: 'RentAja',
   description: 'Find your space. Find your people.',
   icons: {
-    icon: '/favicon.ico',
+    icon: '/rentaja-mark.svg',
+    shortcut: '/rentaja-mark.svg',
   },
 }
 

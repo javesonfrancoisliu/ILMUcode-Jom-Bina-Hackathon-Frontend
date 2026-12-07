@@ -180,6 +180,38 @@ export function isRoleSelectionDisabled(params: {
   )
 }
 
+export function shouldHoldOnboardingGate(params: {
+  isMePending: boolean
+  isMeError?: boolean
+  role?: UserRole | null
+  roleLocked?: boolean
+}): boolean {
+  if (params.isMeError) {
+    return false
+  }
+  return params.isMePending || Boolean(params.roleLocked || params.role === 'admin')
+}
+
+export function resolvePreferredFullName(params: {
+  profileFullName?: string | null
+  clerkFullName?: string | null
+  clerkFirstName?: string | null
+  clerkLastName?: string | null
+}): string {
+  const fromProfile = (params.profileFullName || '').trim()
+  if (fromProfile) {
+    return fromProfile
+  }
+  const fromClerkFull = (params.clerkFullName || '').trim()
+  if (fromClerkFull) {
+    return fromClerkFull
+  }
+  return [params.clerkFirstName, params.clerkLastName]
+    .map((part) => (part || '').trim())
+    .filter(Boolean)
+    .join(' ')
+}
+
 export interface ProfileMenuItem {
   label: string
   href: string

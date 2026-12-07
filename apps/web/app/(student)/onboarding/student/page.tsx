@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useUser } from '@clerk/nextjs'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
@@ -13,11 +14,13 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { RoleGate } from '@/components/auth/RoleGate'
+import { useClerkEnabled } from '@/components/providers/Providers'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { UniversityCombobox } from '@/components/student/UniversityCombobox'
 import { ApiError, api } from '@/lib/api'
+import { resolvePreferredFullName } from '@/lib/auth'
 import { formatAmenityLabel, formatRoomTypeLabel, formatStatusLabel } from '@/lib/labels'
 import { qk } from '@/lib/queries'
 import {
@@ -240,7 +243,10 @@ const DEFAULT_FORM: FormState = {
   matchable: true,
 }
 
-function fromProfile(profile: StudentProfileOut): FormState {
+function fromProfile(
+  profile: StudentProfileOut,
+  suggestedFullName = ''
+): FormState {
   const prefs = profile.prefs || {}
   const amenities = Array.isArray(prefs.amenities)
     ? prefs.amenities.filter((item): item is string => typeof item === 'string')
@@ -285,7 +291,10 @@ function fromProfile(profile: StudentProfileOut): FormState {
   const savedHobbies = normalizeCapitalizedTagList(prefs.hobbies, 10)
 
   return {
-    full_name: profile.full_name || '',
+    full_name: resolvePreferredFullName({
+      profileFullName: profile.full_name,
+      clerkFullName: suggestedFullName,
+    }),
     phone: profile.phone || '',
     gender: ownGender,
     nationality_choice: nationalityChoice,
@@ -320,11 +329,16 @@ function fromProfile(profile: StudentProfileOut): FormState {
   }
 }
 
-function StudentOnboardingContent() {
+function StudentOnboardingContent({
+  suggestedFullName = '',
+}: {
+  suggestedFullName?: string
+}) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [form, setForm] = useState<FormState>(DEFAULT_FORM)
+  const [hasTouchedFullName, setHasTouchedFullName] = useState(false)
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null)
   const [errorText, setErrorText] = useState<string | null>(null)
   const [savedAt, setSavedAt] = useState<string | null>(null)
@@ -346,7 +360,7 @@ function StudentOnboardingContent() {
       ),
     onSuccess: (updated) => {
       queryClient.setQueryData(qk.student.profile(), updated)
-      setForm(fromProfile(updated))
+      setForm(fromProfile(updated, ''))
       setLastSyncedAt(updated.updated_at)
       setSavedAt(new Date().toLocaleTimeString())
       setErrorText(null)
@@ -365,10 +379,17 @@ function StudentOnboardingContent() {
       return
     }
     if (lastSyncedAt !== profile.updated_at) {
-      setForm(fromProfile(profile))
+      setForm(fromProfile(profile, hasTouchedFullName ? '' : suggestedFullName))
       setLastSyncedAt(profile.updated_at)
     }
-  }, [profile, lastSyncedAt, saveMutation.isPending])
+  }, [profile, lastSyncedAt, saveMutation.isPending, hasTouchedFullName, suggestedFullName])
+
+  useEffect(() => {
+    if (!profile || hasTouchedFullName || !suggestedFullName) {
+      return
+    }
+    setForm((prev) => (prev.full_name.trim() ? prev : { ...prev, full_name: suggestedFullName }))
+  }, [profile, hasTouchedFullName, suggestedFullName])
 
   function buildPayload(requireComplete: boolean): StudentProfileUpdate | null {
     const hasAnyBudget = Boolean(form.budget_min_rm.trim() || form.budget_max_rm.trim())
@@ -402,6 +423,10 @@ function StudentOnboardingContent() {
       }
     }
 
+    if (requireComplete && !form.full_name.trim()) {
+      setErrorText('Enter your full name before completing your profile.')
+      return null
+    }
     if (requireComplete && !form.university.trim()) {
       setErrorText('Select or enter your university before saving.')
       return null
@@ -634,7 +659,10 @@ function StudentOnboardingContent() {
                     maxLength={120}
                     placeholder="e.g., Aina Rahman"
                     value={form.full_name}
-                    onChange={(e) => setForm((prev) => ({ ...prev, full_name: e.target.value }))}
+                    onChange={(e) => {
+                      setHasTouchedFullName(true)
+                      setForm((prev) => ({ ...prev, full_name: e.target.value }))
+                    }}
                   />
                 </div>
 
@@ -1200,10 +1228,21 @@ function StudentOnboardingContent() {
   )
 }
 
+function ClerkStudentOnboardingContent() {
+  const { user } = useUser()
+  const suggestedFullName = resolvePreferredFullName({
+    clerkFullName: user?.fullName,
+    clerkFirstName: user?.firstName,
+    clerkLastName: user?.lastName,
+  })
+  return <StudentOnboardingContent suggestedFullName={suggestedFullName} />
+}
+
 export default function StudentOnboardingPage() {
+  const clerkEnabled = useClerkEnabled()
   return (
     <RoleGate allowedRole="student">
-      <StudentOnboardingContent />
+      {clerkEnabled ? <ClerkStudentOnboardingContent /> : <StudentOnboardingContent />}
     </RoleGate>
   )
 }

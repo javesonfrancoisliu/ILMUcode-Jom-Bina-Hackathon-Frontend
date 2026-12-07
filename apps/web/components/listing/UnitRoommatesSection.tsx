@@ -164,7 +164,7 @@ export function UnitRoommatesSection({
       </div>
 
       {isLoading && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-md animate-pulse">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-md animate-pulse motion-reduce:animate-none">
           {[0, 1].map((slot) => (
             <div
               key={slot}
