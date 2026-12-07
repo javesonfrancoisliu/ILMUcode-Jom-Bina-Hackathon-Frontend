@@ -14,7 +14,10 @@ import {
   ChatRequestSchema,
   ContactCardSchema,
   ContactRequestOutSchema,
+  GENDER_POLICY_LABELS,
+  GenderPolicySchema,
   InquiryCreateSchema,
+  ListingFormStep2Schema,
   MatchRunAcceptedSchema,
   MeOutSchema,
   PublicStatsSchema,
@@ -23,6 +26,8 @@ import {
   QuoteCreateSchema,
   QuoteOutSchema,
   StudentProfileUpdateSchema,
+  UnitCreateSchema,
+  UnitUpdateSchema,
 } from './schemas.ts'
 
 test('PublicStatsSchema and MeOutSchema parse backend payloads', () => {
@@ -37,6 +42,28 @@ test('PublicStatsSchema and MeOutSchema parse backend payloads', () => {
     status: 'active',
   })
   assert.equal(me.role, 'student')
+  const deletedMe = MeOutSchema.parse({
+    id: '01950000-0000-7000-8000-000000000002',
+    role: 'student',
+    email: 'deleted@student.demo',
+    status: 'deleted',
+  })
+  assert.equal(deletedMe.status, 'deleted')
+  const suspendedMe = MeOutSchema.parse({
+    id: '01950000-0000-7000-8000-000000000003',
+    role: 'agent',
+    email: 'suspended@agent.demo',
+    status: 'suspended',
+  })
+  assert.equal(suspendedMe.status, 'suspended')
+  assert.throws(() =>
+    MeOutSchema.parse({
+      id: '01950000-0000-7000-8000-000000000004',
+      role: 'student',
+      email: 'bad@student.demo',
+      status: 'unknown',
+    })
+  )
 })
 
 test('PublicUnitSummarySchema parses public unit without contact fields', () => {
@@ -48,7 +75,7 @@ test('PublicUnitSummarySchema parses public unit without contact fields', () => 
     deposit_months: 2,
     available_from: '2026-12-15',
     min_lease_months: 12,
-    gender_policy: 'female_only',
+    gender_policy: 'female',
     room_type: 'master',
     status: 'published',
     amenities: ['wifi', 'aircon'],
@@ -68,6 +95,30 @@ test('PublicUnitSummarySchema parses public unit without contact fields', () => 
   assert.equal('phone' in unit.agent, false)
   assert.equal('whatsapp' in unit.agent, false)
   assert.equal('email' in unit.agent, false)
+  assert.equal(GenderPolicySchema.parse('male'), 'male')
+  assert.equal(GENDER_POLICY_LABELS.female, 'Female only')
+  assert.throws(() => GenderPolicySchema.parse('female_only'))
+
+  const step2 = ListingFormStep2Schema.parse({
+    unit_name: 'Room 1',
+    rent_sen: 75000,
+    deposit_months: 2,
+    available_from: '2027-01-10',
+    min_lease_months: 12,
+    gender_policy: 'female',
+  })
+  assert.equal(step2.gender_policy, 'female')
+
+  const unitDefault = UnitCreateSchema.parse({
+    property_id: 'prp-1',
+    title: 'Middle Room',
+    rent_sen: 75000,
+    available_from: '2027-01-10',
+  })
+  assert.equal(unitDefault.gender_policy, 'any')
+
+  const unitUpdate = UnitUpdateSchema.parse({ gender_policy: 'male' })
+  assert.equal(unitUpdate.gender_policy, 'male')
 })
 
 test('StudentProfileUpdateSchema enforces budget_min <= budget_max and InquiryCreateSchema validates unit_id', () => {

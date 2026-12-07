@@ -1,14 +1,8 @@
 import Link from 'next/link'
 import { BadgeCheck, Calendar, MapPin, ShieldCheck } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import type { PublicUnitSummary } from '@/lib/schemas'
+import { GENDER_POLICY_LABELS, type PublicUnitSummary } from '@/lib/schemas'
 import { formatMoney } from '@/lib/utils'
-
-const POLICY_LABEL: Record<PublicUnitSummary['gender_policy'], string> = {
-  any: 'Any gender',
-  female_only: 'Female only',
-  male_only: 'Male only',
-}
 
 export function UnitCard({ unit }: { unit: PublicUnitSummary }) {
   const cover = [...unit.photos].sort((a, b) => a.position - b.position)[0]?.url
@@ -32,7 +26,7 @@ export function UnitCard({ unit }: { unit: PublicUnitSummary }) {
         )}
         <div className="absolute top-md left-md flex flex-wrap gap-xs">
           <Badge variant="secondary" className="bg-surface-elevated/95 text-on-surface">
-            {POLICY_LABEL[unit.gender_policy]}
+            {GENDER_POLICY_LABELS[unit.gender_policy]}
           </Badge>
           {unit.room_type && (
             <Badge variant="outline" className="bg-surface-elevated/95 capitalize">

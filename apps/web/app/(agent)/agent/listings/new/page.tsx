@@ -24,6 +24,8 @@ import { formatApiErrorMessage, isListingLimitError } from '@/lib/agent-helpers'
 import { qk } from '@/lib/queries'
 import {
   AgentDashboardOutSchema,
+  GENDER_POLICY_LABELS,
+  type GenderPolicy,
   PhotoCreateSchema,
   PropertyCreateSchema,
   PropertyOutSchema,
@@ -64,7 +66,7 @@ export default function NewListingPage() {
     deposit_months: '2',
     available_from: new Date().toISOString().split('T')[0],
     min_lease_months: '12',
-    gender_policy: 'any' as 'any' | 'female_only' | 'male_only',
+    gender_policy: 'any' as GenderPolicy,
     room_type: 'middle',
     amenities: ['wifi', 'aircon'] as string[],
     photos: [] as string[],
@@ -347,14 +349,18 @@ export default function NewListingPage() {
                     onChange={(e) =>
                       setFormData({
                         ...formData,
-                        gender_policy: e.target.value as 'any' | 'female_only' | 'male_only',
+                        gender_policy: e.target.value as GenderPolicy,
                       })
                     }
                     className="mt-2"
                   >
-                    <option value="any">Any</option>
-                    <option value="female_only">Female Only</option>
-                    <option value="male_only">Male Only</option>
+                    {(Object.entries(GENDER_POLICY_LABELS) as [GenderPolicy, string][]).map(
+                      ([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      )
+                    )}
                   </Select>
                 </div>
                 <div>

@@ -1,5 +1,15 @@
 import { z } from 'zod'
 
+export const GenderPolicySchema = z.enum(['any', 'female', 'male'])
+
+export type GenderPolicy = z.infer<typeof GenderPolicySchema>
+
+export const GENDER_POLICY_LABELS: Record<GenderPolicy, string> = {
+  any: 'Any gender',
+  female: 'Female only',
+  male: 'Male only',
+}
+
 export const ListingFormStep1Schema = z.object({
   property_name: z.string().min(1, 'Property name is required'),
   area: z.string().min(1, 'Area is required'),
@@ -11,7 +21,7 @@ export const ListingFormStep2Schema = z.object({
   deposit_months: z.number().int().min(1, 'Deposit must be at least 1 month'),
   available_from: z.string().date('Invalid date'),
   min_lease_months: z.number().int().min(1, 'Minimum lease must be at least 1 month'),
-  gender_policy: z.enum(['any', 'female_only', 'male_only']),
+  gender_policy: GenderPolicySchema,
 })
 
 export const ListingFormStep3Schema = z.object({
@@ -63,7 +73,7 @@ export const MeOutSchema = z.object({
   id: z.string(),
   role: z.enum(['student', 'agent', 'admin']),
   email: z.string(),
-  status: z.enum(['active', 'suspended']),
+  status: z.enum(['active', 'suspended', 'deleted']),
 })
 
 export type MeOut = z.infer<typeof MeOutSchema>
@@ -99,7 +109,7 @@ export const PublicUnitSummarySchema = z.object({
   deposit_months: z.number().int().nonnegative(),
   available_from: z.string(),
   min_lease_months: z.number().int().positive(),
-  gender_policy: z.enum(['any', 'female_only', 'male_only']),
+  gender_policy: GenderPolicySchema,
   room_type: z.string().nullable(),
   status: z.enum(['draft', 'published', 'paused', 'rented', 'archived']),
   amenities: z.array(z.string()),
@@ -355,7 +365,7 @@ export const UnitCreateSchema = z.object({
   deposit_months: z.number().int().nonnegative().default(2),
   available_from: z.string().date('Invalid date'),
   min_lease_months: z.number().int().min(1).default(12),
-  gender_policy: z.enum(['any', 'female_only', 'male_only']).default('any'),
+  gender_policy: GenderPolicySchema.default('any'),
   room_type: z.string().trim().max(32).nullable().optional(),
   amenities: z.array(z.string().trim().min(1).max(64)).max(32).default([]),
 })
@@ -368,7 +378,7 @@ export const UnitUpdateSchema = z.object({
   deposit_months: z.number().int().nonnegative().optional(),
   available_from: z.string().date('Invalid date').optional(),
   min_lease_months: z.number().int().min(1).optional(),
-  gender_policy: z.enum(['any', 'female_only', 'male_only']).optional(),
+  gender_policy: GenderPolicySchema.optional(),
   room_type: z.string().trim().max(32).nullable().optional(),
   amenities: z.array(z.string().trim().min(1).max(64)).max(32).optional(),
 })
@@ -383,7 +393,7 @@ export const UnitOutSchema = z.object({
   deposit_months: z.number().int().nonnegative(),
   available_from: z.string(),
   min_lease_months: z.number().int().positive(),
-  gender_policy: z.enum(['any', 'female_only', 'male_only']),
+  gender_policy: GenderPolicySchema,
   room_type: z.string().nullable().optional(),
   status: z.enum(['draft', 'published', 'paused', 'rented', 'archived']),
   amenities: z.array(z.string()),
