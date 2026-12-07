@@ -1,0 +1,7 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="RentAja">
+  <title>RentAja</title>
+  <rect x="0" y="0" width="64" height="64" rx="15" fill="#17243D"/>
+  <path d="M11 32 L32 13 L53 32" fill="none" stroke="#C9EBE4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16 52 V40 A8 8 0 0 1 32 40 V52 Z" fill="#F6F3EE"/>
+  <path d="M33 52 V40 A7.5 7.5 0 0 1 48 40 V52 Z" fill="#FF5364"/>
+</svg>

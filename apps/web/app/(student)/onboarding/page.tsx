@@ -14,6 +14,7 @@ import {
   isRoleSelectionDisabled,
   resolveRoleDestination,
   resolveRoleHome,
+  shouldHoldOnboardingGate,
 } from '@/lib/auth'
 import { qk } from '@/lib/queries'
 import { MeOutSchema, RoleSelectSchema, type RoleSelect } from '@/lib/schemas'
@@ -52,6 +53,12 @@ export default function OnboardingRolePage() {
   })
 
   const roleLocked = Boolean(meQuery.data?.role_locked || meQuery.data?.role === 'admin')
+  const holdGate = shouldHoldOnboardingGate({
+    isMePending: meQuery.isPending,
+    isMeError: meQuery.isError,
+    role: meQuery.data?.role,
+    roleLocked: meQuery.data?.role_locked,
+  })
 
   useEffect(() => {
     if (meQuery.data && roleLocked) {
@@ -82,6 +89,26 @@ export default function OnboardingRolePage() {
     roleLocked: meQuery.data?.role_locked,
     isSaving: roleMutation.isPending,
   })
+
+  if (holdGate) {
+    return (
+      <div
+        className="max-w-3xl mx-auto space-y-2xl py-xl animate-pulse motion-reduce:animate-none"
+        aria-busy="true"
+        aria-live="polite"
+      >
+        <div className="space-y-sm">
+          <div className="h-4 w-32 bg-surface-variant rounded" />
+          <div className="h-10 w-72 bg-surface-variant rounded" />
+          <div className="h-5 w-96 max-w-full bg-surface-variant rounded" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-xl">
+          <div className="h-52 rounded-xl bg-surface-variant border border-outline-variant" />
+          <div className="h-52 rounded-xl bg-surface-variant border border-outline-variant" />
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="max-w-3xl mx-auto space-y-2xl py-xl">
