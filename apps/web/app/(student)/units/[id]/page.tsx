@@ -16,9 +16,11 @@ import {
   MapPin,
   Send,
   ShieldCheck,
+  UsersRound,
 } from 'lucide-react'
 import { useClerkEnabled } from '@/components/providers/Providers'
 import { PhotoGalleryLightbox } from '@/components/listing/PhotoGalleryLightbox'
+import { UnitRoommatesSection } from '@/components/listing/UnitRoommatesSection'
 import { ContactRevealSheet } from '@/components/match/ContactRevealSheet'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -44,6 +46,35 @@ import {
   resolveInquiryPanelState,
 } from '@/lib/unit-inquiry'
 import { formatMoney } from '@/lib/utils'
+
+function scrollToRoommatesSection() {
+  const el = document.getElementById('unit-roommates')
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
+
+function RoommateActionsCta() {
+  return (
+    <div className="space-y-xs">
+      <button
+        type="button"
+        onClick={scrollToRoommatesSection}
+        className="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-xl rounded-lg bg-mint text-on-mint border border-outline text-label-lg hover:bg-mint-hover active:scale-[0.985] transition-all duration-150 motion-reduce:transform-none"
+      >
+        <UsersRound className="w-4 h-4 text-primary" aria-hidden="true" />
+        View compatible roommates
+      </button>
+      <Link
+        href="/match"
+        className="w-full inline-flex items-center justify-center gap-xs py-xs text-label-md text-primary hover:underline"
+      >
+        Compare room bundles in Match Studio
+        <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+      </Link>
+    </div>
+  )
+}
 
 function InquiryPanel({
   unitId,
@@ -282,12 +313,7 @@ function LockedAgentCard({
         </Link>
       )}
 
-      <Link
-        href="/match"
-        className="w-full inline-flex items-center justify-center min-h-[44px] px-xl rounded-lg bg-mint text-on-mint border border-outline text-label-lg hover:bg-mint-hover transition-colors"
-      >
-        Find roommates in Match Studio
-      </Link>
+      <RoommateActionsCta />
     </section>
   )
 }
@@ -324,12 +350,7 @@ function ClerkContactSection({
             response_time: null,
           }}
         />
-        <Link
-          href="/match"
-          className="w-full inline-flex items-center justify-center min-h-[44px] px-xl rounded-lg bg-mint text-on-mint border border-outline text-label-lg hover:bg-mint-hover transition-colors"
-        >
-          Find roommates in Match Studio
-        </Link>
+        <RoommateActionsCta />
       </div>
     )
   }
@@ -372,6 +393,36 @@ function ClerkInquiryPanel({
       unitTitle={unitTitle}
       role={isSignedIn ? meQuery.data?.role : null}
       inquiriesEnabled={Boolean(isSignedIn) && meQuery.data?.role === 'student'}
+    />
+  )
+}
+
+function ClerkUnitRoommatesSection({
+  unitId,
+  unitTitle,
+  genderPolicy,
+}: {
+  unitId: string
+  unitTitle: string | null
+  genderPolicy: PublicUnitSummary['gender_policy']
+}) {
+  const { isSignedIn } = useAuth()
+  const meQuery = useQuery({
+    queryKey: qk.auth.me(),
+    enabled: Boolean(isSignedIn),
+    staleTime: AUTH_ME_STALE_TIME_MS,
+    retry: false,
+    queryFn: async () => MeOutSchema.parse(await api<unknown>('/me')),
+  })
+
+  return (
+    <UnitRoommatesSection
+      unitId={unitId}
+      unitTitle={unitTitle}
+      genderPolicy={genderPolicy}
+      isSignedIn={Boolean(isSignedIn)}
+      isStudent={Boolean(isSignedIn) && meQuery.data?.role === 'student'}
+      role={isSignedIn ? meQuery.data?.role : null}
     />
   )
 }
@@ -513,6 +564,23 @@ export default function UnitDetailPage() {
               </div>
             )}
           </section>
+
+          {clerkEnabled ? (
+            <ClerkUnitRoommatesSection
+              unitId={unitId}
+              unitTitle={unit.title ?? null}
+              genderPolicy={unit.gender_policy}
+            />
+          ) : (
+            <UnitRoommatesSection
+              unitId={unitId}
+              unitTitle={unit.title ?? null}
+              genderPolicy={unit.gender_policy}
+              isSignedIn={false}
+              isStudent={false}
+              role={null}
+            />
+          )}
         </div>
 
         <aside className="lg:col-span-5 space-y-xl">
@@ -529,7 +597,10 @@ export default function UnitDetailPage() {
             />
           )}
 
-          <section className="bg-surface-elevated border border-outline rounded-xl p-2xl space-y-lg shadow-card">
+          <section
+            id="unit-inquiry-panel"
+            className="bg-surface-elevated border border-outline rounded-xl p-2xl space-y-lg shadow-card scroll-mt-24"
+          >
             <div>
               <h2 className="text-title-lg text-on-surface">Ask the agent for a quote</h2>
               <p className="text-body-sm text-on-surface-variant mt-xs">

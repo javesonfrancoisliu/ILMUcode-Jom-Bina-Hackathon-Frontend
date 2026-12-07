@@ -33,6 +33,16 @@ const BREAKDOWN_LABELS: Record<string, string> = {
   trust: 'Trust',
   university: 'University',
   lifestyle: 'Lifestyle',
+  move_in: 'Move-in',
+  affinity: 'Affinity',
+}
+
+const SLEEP_SCHEDULE_LABELS: Record<string, string> = {
+  early: 'Early bird',
+  early_bird: 'Early bird',
+  flexible: 'Flexible',
+  late: 'Night owl',
+  night_owl: 'Night owl',
 }
 
 function toTitleCase(value: string): string {
@@ -86,4 +96,15 @@ export function formatBreakdownLabel(value: string): string {
     return ''
   }
   return BREAKDOWN_LABELS[key] ?? toSentenceCase(value)
+}
+
+export function formatSleepScheduleLabel(value: string | null | undefined): string {
+  if (!value) {
+    return ''
+  }
+  const key = value.trim().toLowerCase()
+  if (!key) {
+    return ''
+  }
+  return SLEEP_SCHEDULE_LABELS[key] ?? toSentenceCase(value)
 }

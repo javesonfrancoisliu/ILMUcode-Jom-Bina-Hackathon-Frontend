@@ -687,3 +687,42 @@ export const StudentInquiriesPageSchema = z.object({
 })
 
 export type StudentInquiriesPage = z.infer<typeof StudentInquiriesPageSchema>
+
+export const UnitRoommateOutSchema = z.object({
+  student_id: z.string(),
+  first_name: z.string().nullable().optional(),
+  university: z.string(),
+  same_university: z.boolean(),
+  budget_fits_unit: z.boolean(),
+  passes_strict_filters: z.boolean(),
+  score: z.number().int().min(0).max(100),
+  band: z.enum(['strong', 'good', 'stretch']),
+  breakdown: z.record(z.number().int()),
+  budget_min_sen: z.number().int().nonnegative(),
+  budget_max_sen: z.number().int().nonnegative(),
+  move_in_date: z.string(),
+  lease_months: z.number().int().positive(),
+  nationality: z.string().nullable().optional(),
+  languages: z.array(z.string()).default([]),
+  hobbies: z.array(z.string()).default([]),
+  shared_languages: z.array(z.string()).default([]),
+  shared_hobbies: z.array(z.string()).default([]),
+  sleep: z.string().nullable().optional(),
+  cleanliness: z.number().int().min(1).max(5).nullable().optional(),
+  smoking: z.boolean().nullable().optional(),
+  match_reasons: z.array(z.string()).default([]),
+})
+
+export type UnitRoommateOut = z.infer<typeof UnitRoommateOutSchema>
+
+export const UnitRoommatesOutSchema = z.object({
+  unit_id: z.string(),
+  unit_title: z.string().nullable().optional(),
+  gender_policy: GenderPolicySchema,
+  profile_ready: z.boolean(),
+  missing_fields: z.array(z.string()).default([]),
+  total_matches: z.number().int().nonnegative().default(0),
+  roommates: z.array(UnitRoommateOutSchema).default([]),
+})
+
+export type UnitRoommatesOut = z.infer<typeof UnitRoommatesOutSchema>

@@ -4,6 +4,7 @@ import {
   formatAmenityLabel,
   formatBreakdownLabel,
   formatRoomTypeLabel,
+  formatSleepScheduleLabel,
   formatStatusLabel,
 } from './labels.ts'
 
@@ -49,5 +50,16 @@ test('formatBreakdownLabel maps known score breakdown keys and formats fallbacks
   assert.equal(formatBreakdownLabel('trust'), 'Trust')
   assert.equal(formatBreakdownLabel('university'), 'University')
   assert.equal(formatBreakdownLabel('lifestyle'), 'Lifestyle')
+  assert.equal(formatBreakdownLabel('move_in'), 'Move-in')
+  assert.equal(formatBreakdownLabel('affinity'), 'Affinity')
   assert.equal(formatBreakdownLabel('move_in_window'), 'Move in window')
+})
+
+test('formatSleepScheduleLabel maps sleep enum keys to readable labels', () => {
+  assert.equal(formatSleepScheduleLabel('early'), 'Early bird')
+  assert.equal(formatSleepScheduleLabel('early_bird'), 'Early bird')
+  assert.equal(formatSleepScheduleLabel('flexible'), 'Flexible')
+  assert.equal(formatSleepScheduleLabel('late'), 'Night owl')
+  assert.equal(formatSleepScheduleLabel('night_owl'), 'Night owl')
+  assert.equal(formatSleepScheduleLabel(null), '')
 })
