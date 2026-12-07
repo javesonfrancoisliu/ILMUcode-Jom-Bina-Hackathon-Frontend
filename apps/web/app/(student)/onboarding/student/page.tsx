@@ -33,12 +33,13 @@ import {
   mergeStudentPrefsGender,
   normalizeRoomTypePref,
   normalizeSleepPref,
+  parseCommuteMaxMinutes,
   toggleAmenitySelection,
   validateStudentBudgetRange,
   type StudentRoomType,
   type StudentSleepSchedule,
 } from '@/lib/student-prefs'
-import { formatMoney } from '@/lib/utils'
+import { formatMoney, parseMoney } from '@/lib/utils'
 
 const AMENITY_OPTIONS = [
   { id: 'wifi', label: 'High-speed Wi-Fi' },
@@ -57,6 +58,8 @@ const SLEEP_LABELS: Record<StudentSleepSchedule, string> = {
 
 interface FormState {
   full_name: string
+  phone: string
+  gender: 'female' | 'male' | ''
   university: string
   move_in_date: string
   lease_months: number
@@ -76,6 +79,8 @@ interface FormState {
 
 const DEFAULT_FORM: FormState = {
   full_name: '',
+  phone: '',
+  gender: '',
   university: '',
   move_in_date: '',
   lease_months: 12,
@@ -112,8 +117,13 @@ function fromProfile(profile: StudentProfileOut): FormState {
       ? prefs.cleanliness
       : DEFAULT_FORM.cleanliness
 
+  const ownGender =
+    prefs.gender === 'female' || prefs.gender === 'male' ? prefs.gender : ''
+
   return {
     full_name: profile.full_name || '',
+    phone: profile.phone || '',
+    gender: ownGender,
     university: profile.university || DEFAULT_FORM.university,
     move_in_date: profile.move_in_date || '',
     lease_months: profile.lease_months ?? 12,
@@ -146,7 +156,7 @@ function StudentOnboardingContent() {
   const queryClient = useQueryClient()
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [form, setForm] = useState<FormState>(DEFAULT_FORM)
-  const [hydrated, setHydrated] = useState(false)
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null)
   const [errorText, setErrorText] = useState<string | null>(null)
   const [savedAt, setSavedAt] = useState<string | null>(null)
   const todayIso = useMemo(() => getLocalTodayIsoDate(), [])
@@ -156,13 +166,6 @@ function StudentOnboardingContent() {
     queryFn: async () =>
       StudentProfileOutSchema.parse(await api<StudentProfileOut>('/me/profile')),
   })
-
-  useEffect(() => {
-    if (profile && !hydrated) {
-      setForm(fromProfile(profile))
-      setHydrated(true)
-    }
-  }, [profile, hydrated])
 
   const saveMutation = useMutation({
     mutationFn: async (payload: StudentProfileUpdate) =>
@@ -174,6 +177,8 @@ function StudentOnboardingContent() {
       ),
     onSuccess: (updated) => {
       queryClient.setQueryData(qk.student.profile(), updated)
+      setForm(fromProfile(updated))
+      setLastSyncedAt(updated.updated_at)
       setSavedAt(new Date().toLocaleTimeString())
       setErrorText(null)
     },
@@ -186,44 +191,90 @@ function StudentOnboardingContent() {
     },
   })
 
-  function buildPayload(): StudentProfileUpdate | null {
-    const budgetResult = validateStudentBudgetRange(form.budget_min_rm, form.budget_max_rm)
-    if ('error' in budgetResult) {
-      setErrorText(budgetResult.error)
-      return null
+  useEffect(() => {
+    if (!profile || saveMutation.isPending) {
+      return
     }
-    if (!form.university.trim()) {
+    if (lastSyncedAt !== profile.updated_at) {
+      setForm(fromProfile(profile))
+      setLastSyncedAt(profile.updated_at)
+    }
+  }, [profile, lastSyncedAt, saveMutation.isPending])
+
+  function buildPayload(requireComplete: boolean): StudentProfileUpdate | null {
+    const hasAnyBudget = Boolean(form.budget_min_rm.trim() || form.budget_max_rm.trim())
+    let budgetMinSen: number | undefined
+    let budgetMaxSen: number | undefined
+
+    if (requireComplete || (form.budget_min_rm.trim() && form.budget_max_rm.trim())) {
+      const budgetResult = validateStudentBudgetRange(form.budget_min_rm, form.budget_max_rm)
+      if ('error' in budgetResult) {
+        setErrorText(budgetResult.error)
+        return null
+      }
+      budgetMinSen = Math.round(budgetResult.minRm * 100)
+      budgetMaxSen = Math.round(budgetResult.maxRm * 100)
+    } else if (hasAnyBudget) {
+      if (form.budget_min_rm.trim()) {
+        const minSen = parseMoney(form.budget_min_rm)
+        if (!Number.isFinite(minSen) || minSen <= 0) {
+          setErrorText('Enter a positive RM amount for minimum budget.')
+          return null
+        }
+        budgetMinSen = minSen
+      }
+      if (form.budget_max_rm.trim()) {
+        const maxSen = parseMoney(form.budget_max_rm)
+        if (!Number.isFinite(maxSen) || maxSen <= 0) {
+          setErrorText('Enter a positive RM amount for maximum budget.')
+          return null
+        }
+        budgetMaxSen = maxSen
+      }
+    }
+
+    if (requireComplete && !form.university.trim()) {
       setErrorText('Select or enter your university before saving.')
       return null
     }
-    if (!form.move_in_date) {
+    if (requireComplete && !form.move_in_date) {
       setErrorText('Select a target move-in date before saving.')
       return null
     }
-    if (!isValidFutureOrTodayMoveInDate(form.move_in_date, todayIso)) {
+    if (form.move_in_date && !isValidFutureOrTodayMoveInDate(form.move_in_date, todayIso)) {
       setErrorText('Move-in date cannot be in the past. Choose today or a future date.')
       return null
     }
-    const commuteMins = Number(form.commute_max_minutes)
+
+    const commuteResult = parseCommuteMaxMinutes(form.commute_max_minutes)
+    if ('error' in commuteResult) {
+      setErrorText(commuteResult.error)
+      return null
+    }
+
+    const nextPrefs = mergeStudentPrefsGender(profile?.prefs, {
+      ...(form.gender ? { gender: form.gender } : {}),
+      roommate_gender: form.roommate_gender,
+      room_type: form.room_type || null,
+      commute_max_minutes: commuteResult.minutes,
+      sleep: form.sleep,
+      guests: form.guests,
+      cleanliness: form.cleanliness,
+      smoking: form.smoking,
+      amenities: form.amenities,
+    })
+
     const candidate: StudentProfileUpdate = {
-      ...(form.full_name.trim() ? { full_name: form.full_name.trim() } : {}),
-      university: form.university.trim(),
-      budget_min: Math.round(budgetResult.minRm * 100),
-      budget_max: Math.round(budgetResult.maxRm * 100),
-      move_in_date: form.move_in_date,
+      full_name: form.full_name.trim() || null,
+      phone: form.phone.trim() || null,
+      ...(form.university.trim() ? { university: form.university.trim() } : {}),
+      ...(budgetMinSen !== undefined ? { budget_min: budgetMinSen } : {}),
+      ...(budgetMaxSen !== undefined ? { budget_max: budgetMaxSen } : {}),
+      ...(form.move_in_date ? { move_in_date: form.move_in_date } : {}),
       lease_months: form.lease_months,
       matchable: form.matchable,
       bio: form.bio.trim() || null,
-      prefs: mergeStudentPrefsGender(profile?.prefs, {
-        roommate_gender: form.roommate_gender,
-        room_type: form.room_type || null,
-        commute_max_minutes: Number.isFinite(commuteMins) && commuteMins > 0 ? commuteMins : 30,
-        sleep: form.sleep,
-        guests: form.guests,
-        cleanliness: form.cleanliness,
-        smoking: form.smoking,
-        amenities: form.amenities,
-      }),
+      prefs: nextPrefs,
     }
     const validated = StudentProfileUpdateSchema.safeParse(candidate)
     if (!validated.success) {
@@ -235,7 +286,7 @@ function StudentOnboardingContent() {
   }
 
   async function handleSave(navigateToMatch: boolean) {
-    const payload = buildPayload()
+    const payload = buildPayload(navigateToMatch)
     if (!payload) return
     try {
       const updated = await saveMutation.mutateAsync(payload)
@@ -387,6 +438,44 @@ function StudentOnboardingContent() {
                 </div>
 
                 <div className="space-y-xs">
+                  <label htmlFor="ob-phone" className="text-label-md text-on-surface">
+                    Phone or WhatsApp (optional)
+                  </label>
+                  <Input
+                    id="ob-phone"
+                    type="tel"
+                    maxLength={32}
+                    placeholder="e.g., +60123456789"
+                    value={form.phone}
+                    onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
+                  />
+                </div>
+
+                <div className="space-y-xs">
+                  <label htmlFor="ob-gender" className="text-label-md text-on-surface">
+                    Your gender (optional)
+                  </label>
+                  <select
+                    id="ob-gender"
+                    value={form.gender}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        gender:
+                          e.target.value === 'female' || e.target.value === 'male'
+                            ? e.target.value
+                            : '',
+                      }))
+                    }
+                    className="flex h-11 w-full rounded-md border border-outline bg-surface-elevated px-md text-body-md text-on-surface"
+                  >
+                    <option value="">Prefer not to say</option>
+                    <option value="female">Female</option>
+                    <option value="male">Male</option>
+                  </select>
+                </div>
+
+                <div className="space-y-xs">
                   <label htmlFor="ob-uni" className="text-label-md text-on-surface">
                     University
                   </label>
@@ -475,7 +564,6 @@ function StudentOnboardingContent() {
                     id="ob-min"
                     type="number"
                     min={100}
-                    step={50}
                     placeholder="e.g., 650"
                     value={form.budget_min_rm}
                     onChange={(e) =>
@@ -492,7 +580,6 @@ function StudentOnboardingContent() {
                     id="ob-max"
                     type="number"
                     min={100}
-                    step={50}
                     placeholder="e.g., 950"
                     value={form.budget_max_rm}
                     onChange={(e) =>

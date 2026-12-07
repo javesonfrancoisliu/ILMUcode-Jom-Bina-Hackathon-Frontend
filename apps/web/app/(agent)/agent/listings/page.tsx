@@ -24,6 +24,7 @@ import { QuotaMeter } from '@/components/listing/QuotaMeter'
 import type { ListingStatus } from '@/components/listing/StatusBadge'
 import { api } from '@/lib/api'
 import { AGENT_LIST_LIMIT, formatApiErrorMessage, isListingLimitError } from '@/lib/agent-helpers'
+import { getNextPhotoPosition } from '@/lib/listing-wizard'
 import { qk } from '@/lib/queries'
 import {
   AgentDashboardOutSchema,
@@ -31,6 +32,7 @@ import {
   AgentUnitsPageSchema,
   GENDER_POLICY_LABELS,
   type GenderPolicy,
+  PG_INT4_MAX,
   PhotoCreateSchema,
   PhotoOutSchema,
   PublishUnitOutSchema,
@@ -38,7 +40,7 @@ import {
   UnitUpdateSchema,
   type AgentUnitOut,
 } from '@/lib/schemas'
-import { parseMoney } from '@/lib/utils'
+import { parseMoney, parseStrictInt } from '@/lib/utils'
 
 const TABS: { value: ListingStatus; label: string }[] = [
   { value: 'published', label: 'Published' },
@@ -172,14 +174,24 @@ export default function ListingsPage() {
       if (!editingUnit) {
         throw new Error('No unit selected.')
       }
-      const parsedDeposit = parseInt(editDepositMonths, 10)
-      const parsedLease = parseInt(editMinLeaseMonths, 10)
+      const rentSen = parseMoney(editRentRm)
+      if (!Number.isFinite(rentSen) || rentSen <= 0 || rentSen > PG_INT4_MAX) {
+        throw new Error('Enter a valid monthly rent above RM 0.')
+      }
+      const parsedDeposit = parseStrictInt(editDepositMonths)
+      if (parsedDeposit === null || parsedDeposit < 0) {
+        throw new Error('Deposit must be 0 or a whole number of months.')
+      }
+      const parsedLease = parseStrictInt(editMinLeaseMonths)
+      if (parsedLease === null || parsedLease < 1) {
+        throw new Error('Minimum lease must be a whole number of at least 1 month.')
+      }
       const patch = UnitUpdateSchema.parse({
         title: editTitle,
-        rent_sen: parseMoney(editRentRm),
-        deposit_months: Number.isNaN(parsedDeposit) ? editingUnit.deposit_months : parsedDeposit,
+        rent_sen: rentSen,
+        deposit_months: parsedDeposit,
         available_from: editAvailableFrom,
-        min_lease_months: Number.isNaN(parsedLease) ? editingUnit.min_lease_months : parsedLease,
+        min_lease_months: parsedLease,
         gender_policy: editGenderPolicy,
         room_type: editRoomType || null,
       })
@@ -191,7 +203,7 @@ export default function ListingsPage() {
 
       const existingUrls = new Set(editingUnit.photos.map((photo) => photo.url))
       const newPhotos = editPhotos.filter((url) => !existingUrls.has(url))
-      let nextPosition = editingUnit.photos.length
+      let nextPosition = getNextPhotoPosition(editingUnit.photos)
       for (const url of newPhotos) {
         const photoPayload = PhotoCreateSchema.parse({ url, position: nextPosition })
         const savedPhoto = PhotoOutSchema.parse(

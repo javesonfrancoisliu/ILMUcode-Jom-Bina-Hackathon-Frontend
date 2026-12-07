@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+export const PG_INT4_MAX = 2_147_483_647
+
 export const GenderPolicySchema = z.enum(['any', 'female', 'male'])
 
 export type GenderPolicy = z.infer<typeof GenderPolicySchema>
@@ -17,10 +19,10 @@ export const ListingFormStep1Schema = z.object({
 
 export const ListingFormStep2Schema = z.object({
   unit_name: z.string().min(1, 'Unit name is required'),
-  rent_sen: z.number().int().positive('Rent must be positive'),
-  deposit_months: z.number().int().min(1, 'Deposit must be at least 1 month'),
+  rent_sen: z.number().int().positive('Rent must be positive').max(PG_INT4_MAX, 'Rent exceeds maximum limit'),
+  deposit_months: z.number().int().min(1, 'Deposit must be at least 1 month').max(PG_INT4_MAX, 'Deposit exceeds maximum limit'),
   available_from: z.string().date('Invalid date'),
-  min_lease_months: z.number().int().min(1, 'Minimum lease must be at least 1 month'),
+  min_lease_months: z.number().int().min(1, 'Minimum lease must be at least 1 month').max(PG_INT4_MAX, 'Lease exceeds maximum limit'),
   gender_policy: GenderPolicySchema,
 })
 
@@ -43,8 +45,8 @@ export type ListingFormStep2 = z.infer<typeof ListingFormStep2Schema>
 export type ListingFormStep3 = z.infer<typeof ListingFormStep3Schema>
 
 export const QuoteFormSchema = z.object({
-  rent_sen: z.number().int().nonnegative('Rent must be non-negative'),
-  deposit_sen: z.number().int().nonnegative('Deposit must be non-negative'),
+  rent_sen: z.number().int().nonnegative('Rent must be non-negative').max(PG_INT4_MAX, 'Rent exceeds maximum limit'),
+  deposit_sen: z.number().int().nonnegative('Deposit must be non-negative').max(PG_INT4_MAX, 'Deposit exceeds maximum limit'),
   move_in: z.string().date('Invalid date'),
   includes: z.array(z.string()),
   expires_in_hours: z.number().int().min(1, 'Expiration must be at least 1 hour'),
@@ -92,6 +94,7 @@ export const MeOutSchema = z.object({
   role: z.enum(['student', 'agent', 'admin']),
   email: z.string(),
   status: z.enum(['active', 'suspended', 'deleted']),
+  role_locked: z.boolean().default(false),
 })
 
 export type MeOut = z.infer<typeof MeOutSchema>
@@ -154,10 +157,10 @@ export type PublicUnitsPage = z.infer<typeof PublicUnitsPageSchema>
 
 export const StudentProfileUpdateSchema = z
   .object({
-    full_name: z.string().trim().min(1).max(120).nullable().optional(),
+    full_name: z.string().trim().max(120).nullable().optional(),
     university: z.string().max(120).nullable().optional(),
-    budget_min: z.number().int().nonnegative().nullable().optional(),
-    budget_max: z.number().int().nonnegative().nullable().optional(),
+    budget_min: z.number().int().nonnegative().max(PG_INT4_MAX).nullable().optional(),
+    budget_max: z.number().int().nonnegative().max(PG_INT4_MAX).nullable().optional(),
     move_in_date: z.string().date().nullable().optional(),
     lease_months: z.number().int().min(1).max(120).nullable().optional(),
     matchable: z.boolean().optional(),
@@ -409,10 +412,10 @@ export type PropertyOut = z.infer<typeof PropertyOutSchema>
 export const UnitCreateSchema = z.object({
   property_id: z.string().min(1).max(48),
   title: z.string().trim().min(1).max(160),
-  rent_sen: z.number().int().positive(),
-  deposit_months: z.number().int().nonnegative().default(2),
+  rent_sen: z.number().int().positive().max(PG_INT4_MAX, 'Rent exceeds maximum limit'),
+  deposit_months: z.number().int().nonnegative().max(PG_INT4_MAX, 'Deposit exceeds maximum limit').default(2),
   available_from: z.string().date('Invalid date'),
-  min_lease_months: z.number().int().min(1).default(12),
+  min_lease_months: z.number().int().min(1).max(PG_INT4_MAX, 'Lease exceeds maximum limit').default(12),
   gender_policy: GenderPolicySchema.default('any'),
   room_type: z.string().trim().max(32).nullable().optional(),
   amenities: z.array(z.string().trim().min(1).max(64)).max(32).default([]),
@@ -422,10 +425,10 @@ export type UnitCreate = z.infer<typeof UnitCreateSchema>
 
 export const UnitUpdateSchema = z.object({
   title: z.string().trim().min(1).max(160).optional(),
-  rent_sen: z.number().int().positive().optional(),
-  deposit_months: z.number().int().nonnegative().optional(),
+  rent_sen: z.number().int().positive().max(PG_INT4_MAX, 'Rent exceeds maximum limit').optional(),
+  deposit_months: z.number().int().nonnegative().max(PG_INT4_MAX, 'Deposit exceeds maximum limit').optional(),
   available_from: z.string().date('Invalid date').optional(),
-  min_lease_months: z.number().int().min(1).optional(),
+  min_lease_months: z.number().int().min(1).max(PG_INT4_MAX, 'Lease exceeds maximum limit').optional(),
   gender_policy: GenderPolicySchema.optional(),
   room_type: z.string().trim().max(32).nullable().optional(),
   amenities: z.array(z.string().trim().min(1).max(64)).max(32).optional(),
@@ -466,8 +469,16 @@ export const AgentUnitsPageSchema = z.object({
 export type AgentUnitsPage = z.infer<typeof AgentUnitsPageSchema>
 
 export const PhotoCreateSchema = z.object({
-  url: z.string().trim().url().max(500),
-  position: z.number().int().nonnegative(),
+  url: z
+    .string()
+    .trim()
+    .url()
+    .max(500)
+    .refine(
+      (value) => value.startsWith('https://') || value.startsWith('http://'),
+      'Photo URL must use http or https'
+    ),
+  position: z.number().int().nonnegative().max(PG_INT4_MAX),
 })
 
 export const PublishUnitOutSchema = z.object({
@@ -528,8 +539,8 @@ export const AgentQuotaOutSchema = z.object({
 export type AgentQuotaOut = z.infer<typeof AgentQuotaOutSchema>
 
 export const QuoteCreateSchema = z.object({
-  rent_sen: z.number().int().positive('Rent must be positive'),
-  deposit_sen: z.number().int().nonnegative('Deposit must be non-negative'),
+  rent_sen: z.number().int().positive('Rent must be positive').max(PG_INT4_MAX, 'Rent exceeds maximum limit'),
+  deposit_sen: z.number().int().nonnegative('Deposit must be non-negative').max(PG_INT4_MAX, 'Deposit exceeds maximum limit'),
   move_in: z.string().date('Invalid date').nullable().optional(),
   includes: z.array(z.string().trim().min(1)).max(20).default([]),
   expires_in_hours: z.number().int().min(1).max(168).default(72),

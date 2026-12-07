@@ -1,3 +1,6 @@
+import { PG_INT4_MAX } from './schemas.ts'
+import { parseStrictInt } from './utils.ts'
+
 export type StudentSleepSchedule = 'early' | 'flexible' | 'late'
 export type StudentRoomType = 'single' | 'master' | 'sharing'
 
@@ -71,7 +74,20 @@ export function validateStudentBudgetRange(
   if (minRm > maxRm) {
     return { error: 'Minimum monthly budget cannot exceed maximum monthly budget.' }
   }
+  if (Math.round(maxRm * 100) > PG_INT4_MAX) {
+    return { error: 'Maximum monthly budget exceeds supported limit.' }
+  }
   return { minRm, maxRm }
+}
+
+export function parseCommuteMaxMinutes(
+  raw: string
+): { minutes: number } | { error: string } {
+  const parsed = parseStrictInt(raw)
+  if (parsed === null || parsed < 1 || parsed > 240) {
+    return { error: 'Enter a whole commute time between 1 and 240 minutes.' }
+  }
+  return { minutes: parsed }
 }
 
 export function getLocalTodayIsoDate(now: Date = new Date()): string {

@@ -18,15 +18,36 @@ export function formatMoney(sen: number): string {
   }).format(rm)
 }
 
-/**
- * Parse Malaysian Ringgit string to sen
- * @param rmString - String like "680" or "RM 680.00"
- * @returns Amount in sen (integer)
- */
 export function parseMoney(rmString: string): number {
-  const cleaned = rmString.replace(/[^\d.]/g, '')
-  const rm = parseFloat(cleaned) || 0
-  return Math.round(rm * 100)
+  const withoutCurrency = rmString.replace(/RM/gi, '').trim()
+  if (!withoutCurrency) {
+    return Number.NaN
+  }
+  if (withoutCurrency.includes(',') && !/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(withoutCurrency)) {
+    return Number.NaN
+  }
+  const normalized = withoutCurrency.replace(/,/g, '')
+  if (!/^-?\d+(?:\.\d+)?$/.test(normalized)) {
+    return Number.NaN
+  }
+  const negative = normalized.startsWith('-')
+  const unsigned = negative ? normalized.slice(1) : normalized
+  const [wholePart, fracPart = ''] = unsigned.split('.')
+  const padded = `${fracPart}000`.slice(0, 3)
+  let sen = Number(wholePart) * 100 + Number(padded.slice(0, 2))
+  if (Number(padded[2]) >= 5) {
+    sen += 1
+  }
+  return negative ? -sen : sen
+}
+
+export function parseStrictInt(raw: string): number | null {
+  const trimmed = raw.trim()
+  if (!/^-?\d+$/.test(trimmed)) {
+    return null
+  }
+  const parsed = Number(trimmed)
+  return Number.isSafeInteger(parsed) ? parsed : null
 }
 
 /**
@@ -82,6 +103,7 @@ export function debounce<T extends (...args: any[]) => any>(
 export default {
   formatMoney,
   parseMoney,
+  parseStrictInt,
   formatRelativeTime,
   formatDate,
   debounce,

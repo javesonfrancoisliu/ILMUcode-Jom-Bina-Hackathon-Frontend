@@ -6,6 +6,7 @@ import {
   DEFAULT_LISTING_FORM,
   applyGeocodeResult,
   applyUniversityPreset,
+  getNextPhotoPosition,
   validateListingStep,
 } from './listing-wizard.ts'
 
@@ -119,4 +120,9 @@ test('formatApiErrorMessage turns ZodError into human-readable lines instead of 
   const msg = formatApiErrorMessage(caught)
   assert.equal(msg.includes('[{"'), false)
   assert.match(msg, /Area is required/)
+})
+
+test('getNextPhotoPosition avoids position collisions when photo indices have gaps', () => {
+  assert.equal(getNextPhotoPosition([]), 0)
+  assert.equal(getNextPhotoPosition([{ position: 0 }, { position: 2 }]), 3)
 })

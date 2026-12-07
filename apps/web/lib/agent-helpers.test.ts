@@ -11,7 +11,7 @@ import {
   shouldHydrateAgentProfile,
 } from './agent-helpers.ts'
 
-test('formatApiErrorMessage omits backend trace_id from user-facing messages', () => {
+test('formatApiErrorMessage omits backend trace_id and surfaces 422 details.errors cleanly', () => {
   const err = new ApiError(402, {
     code: 'LISTING_LIMIT_REACHED',
     message: 'Free plan allows 5 active listings.',
@@ -20,6 +20,16 @@ test('formatApiErrorMessage omits backend trace_id from user-facing messages', (
   assert.equal(formatApiErrorMessage(err), 'Free plan allows 5 active listings.')
   assert.equal(isListingLimitError(err), true)
   assert.equal(isListingLimitError(new Error('other')), false)
+
+  const validationErr = new ApiError(422, {
+    code: 'VALIDATION_ERROR',
+    message: 'Request validation failed.',
+    details: {
+      errors: [{ loc: ['body', 'move_in_date'], msg: 'Value error, Choose today or later.' }],
+    },
+    trace_id: 'tr_val',
+  })
+  assert.equal(formatApiErrorMessage(validationErr), 'move_in_date: Choose today or later.')
 })
 
 test('safePhoneHref and safeWhatsappHref sanitize valid phone numbers and reject unsafe input', () => {

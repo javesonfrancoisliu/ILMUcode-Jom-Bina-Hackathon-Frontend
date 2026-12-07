@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { UnitCard } from '@/components/listing/UnitCard'
 import { ApiError, api } from '@/lib/api'
 import { qk } from '@/lib/queries'
-import { GENDER_POLICY_LABELS, PublicUnitsPageSchema, type PublicUnitsPage } from '@/lib/schemas'
+import { GENDER_POLICY_LABELS, PG_INT4_MAX, PublicUnitsPageSchema, type PublicUnitsPage } from '@/lib/schemas'
 
 const CAMPUS_AREAS = ['Bandar Sunway', 'Subang Jaya', 'Bangsar South', 'Bangi']
 
@@ -31,8 +31,9 @@ function buildUnitsPath(filters: FilterState, cursor: string | null): string {
   const params = new URLSearchParams()
   if (filters.area.trim()) params.set('area', filters.area.trim())
   const maxRm = Number(filters.maxRentRm)
-  if (Number.isFinite(maxRm) && maxRm > 0) {
-    params.set('max_rent_sen', String(Math.round(maxRm * 100)))
+  const maxSen = Math.round(maxRm * 100)
+  if (Number.isFinite(maxRm) && maxRm > 0 && maxSen <= PG_INT4_MAX) {
+    params.set('max_rent_sen', String(maxSen))
   }
   if (filters.genderPolicy) params.set('gender_policy', filters.genderPolicy)
   if (filters.availableBefore) params.set('available_before', filters.availableBefore)
@@ -128,8 +129,9 @@ export default function DiscoverPage() {
             <Input
               id="filter-budget"
               type="number"
-              min={100}
-              step={50}
+              min={1}
+              max={20000000}
+              step="any"
               placeholder="e.g. 900"
               value={draft.maxRentRm}
               onChange={(e) => setDraft((prev) => ({ ...prev, maxRentRm: e.target.value }))}

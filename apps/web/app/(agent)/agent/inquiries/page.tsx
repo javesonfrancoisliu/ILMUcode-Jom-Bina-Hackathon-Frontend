@@ -280,16 +280,19 @@ export default function InquiriesPage() {
                   type="button"
                   onClick={() => setShowQuoteSheet(true)}
                   disabled={
+                    selectedRaw.status === 'closed' ||
                     Boolean(selectedRaw.quote_id) ||
                     (quota !== undefined && quota.credits_remaining <= 0)
                   }
                   className="w-full min-h-[48px]"
                 >
-                  {selectedRaw.quote_id
-                    ? `Quote already sent (${selectedRaw.quote_status || 'sent'})`
-                    : quota
-                      ? `Send Quote (${quota.credits_remaining} remaining)`
-                      : 'Send Quote'}
+                  {selectedRaw.status === 'closed'
+                    ? 'Inquiry is closed'
+                    : selectedRaw.quote_id
+                      ? `Quote already sent (${selectedRaw.quote_status || 'sent'})`
+                      : quota
+                        ? `Send Quote (${quota.credits_remaining} remaining)`
+                        : 'Send Quote'}
                 </Button>
               </div>
             </>

@@ -74,6 +74,7 @@ export default function NewListingPage() {
   const [geocodeError, setGeocodeError] = useState<string | null>(null)
   const [locationFeedback, setLocationFeedback] = useState<string | null>(null)
   const [locatingGps, setLocatingGps] = useState(false)
+  const [resolvingLocation, setResolvingLocation] = useState(false)
   const [selectedCampusId, setSelectedCampusId] = useState('')
 
   const [formData, setFormData] = useState<ListingFormData>(() => ({
@@ -285,7 +286,7 @@ export default function NewListingPage() {
         setLocationFeedback(`GPS filled: ${reversed.public_address} (${reversed.area})`)
       } catch {
         setLocationFeedback(
-          `GPS coordinates filled (${latStr}, ${lngStr}). Enter area and street name below.`
+          'GPS location pinned. Enter area and public building or street name below.'
         )
       }
     } catch (gpsErr) {
@@ -295,10 +296,63 @@ export default function NewListingPage() {
     }
   }
 
-  const handleNextStep = () => {
-    const check = validateListingStep(step, formData, false)
+  const resolveHiddenCoordinates = async (current: ListingFormData): Promise<ListingFormData> => {
+    const areaText = current.area.trim()
+    const addressText = current.public_address.trim()
+    if ((current.lat.trim() && current.lng.trim()) || !areaText || !addressText) {
+      return current
+    }
+    const candidates = [`${addressText}, ${areaText}`, areaText]
+    for (const rawQuery of candidates) {
+      if (rawQuery.length < 3) continue
+      try {
+        const raw = await api<unknown>(
+          `/geocode/search?q=${encodeURIComponent(rawQuery)}&limit=3`
+        )
+        const matches = GeocodeListSchema.parse(raw)
+        if (matches.length > 0) {
+          const pin = matches[0]
+          const next = {
+            ...current,
+            lat: pin.lat.toFixed(6),
+            lng: pin.lng.toFixed(6),
+          }
+          setFormData(next)
+          setGeocodeError(null)
+          setLocationFeedback(`Location pinned near ${pin.public_address} (${pin.area})`)
+          return next
+        }
+      } catch {
+        continue
+      }
+    }
+    return current
+  }
+
+  const handleNextStep = async () => {
+    let nextFormData = formData
+    if (
+      step === 1 &&
+      nextFormData.area.trim() &&
+      nextFormData.public_address.trim() &&
+      (!nextFormData.lat.trim() || !nextFormData.lng.trim())
+    ) {
+      setResolvingLocation(true)
+      try {
+        nextFormData = await resolveHiddenCoordinates(nextFormData)
+      } finally {
+        setResolvingLocation(false)
+      }
+    }
+
+    const check = validateListingStep(step, nextFormData, false)
     if (!check.valid) {
       setFieldErrors(check.fieldErrors)
+      if (step === 1 && (check.fieldErrors.lat || check.fieldErrors.lng)) {
+        setGeocodeError(
+          'Select a location from Search, choose a nearby university, or click Use My GPS to pin coordinates automatically.'
+        )
+      }
       setSubmitError(check.summary)
       return
     }
@@ -542,7 +596,7 @@ export default function NewListingPage() {
                   <div className="space-y-1.5">
                     {geocodeResults.length === 0 ? (
                       <p className="text-xs text-on-surface-variant">
-                        No OpenStreetMap matches found. Try a shorter landmark query, pick a nearby university, or enter coordinates below.
+                        No OpenStreetMap matches found. Try a shorter landmark query, pick a nearby university, or Use My GPS.
                       </p>
                     ) : (
                       <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
@@ -557,7 +611,7 @@ export default function NewListingPage() {
                                 {match.public_address}
                               </p>
                               <p className="text-xs text-on-surface-variant truncate">
-                                {match.area} ({match.lat.toFixed(4)}, {match.lng.toFixed(4)}) - {match.label}
+                                {match.area} - {match.label}
                               </p>
                             </button>
                           </li>
@@ -610,37 +664,10 @@ export default function NewListingPage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="lat">Latitude</Label>
-                  <Input
-                    id="lat"
-                    type="number"
-                    step="0.000001"
-                    placeholder="e.g., 2.922500"
-                    value={formData.lat}
-                    onChange={(e) => updateField('lat', e.target.value)}
-                    className="mt-2"
-                  />
-                  {fieldErrors.lat && (
-                    <p className="mt-1 text-xs text-error">{fieldErrors.lat}</p>
-                  )}
-                </div>
-                <div>
-                  <Label htmlFor="lng">Longitude</Label>
-                  <Input
-                    id="lng"
-                    type="number"
-                    step="0.000001"
-                    placeholder="e.g., 101.636800"
-                    value={formData.lng}
-                    onChange={(e) => updateField('lng', e.target.value)}
-                    className="mt-2"
-                  />
-                  {fieldErrors.lng && (
-                    <p className="mt-1 text-xs text-error">{fieldErrors.lng}</p>
-                  )}
-                </div>
+              <div className="rounded-lg border border-outline bg-surface px-3 py-2 text-xs text-on-surface-variant">
+                {formData.lat.trim() && formData.lng.trim()
+                  ? 'Location pinned automatically for commute matching.'
+                  : 'Commute location will be pinned automatically from your address when continuing, or pick a campus / GPS above.'}
               </div>
             </div>
           )}
@@ -848,8 +875,13 @@ export default function NewListingPage() {
             </>
           )}
           {step < 3 && (
-            <Button type="button" onClick={handleNextStep}>
-              Next →
+            <Button
+              type="button"
+              onClick={() => void handleNextStep()}
+              isLoading={resolvingLocation}
+              disabled={resolvingLocation}
+            >
+              {resolvingLocation ? 'Pinning location...' : 'Next \u2192'}
             </Button>
           )}
         </div>
