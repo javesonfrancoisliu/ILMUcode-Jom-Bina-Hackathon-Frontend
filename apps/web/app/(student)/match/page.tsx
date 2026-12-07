@@ -56,11 +56,7 @@ function MatchStudioContent() {
     },
     onError: (err) => {
       if (err instanceof ApiError) {
-        setStartError(
-          err.body.trace_id
-            ? `${err.body.message} (Trace ID: ${err.body.trace_id})`
-            : err.body.message
-        )
+        setStartError(err.body.message)
         return
       }
       setStartError('Unable to start a match run right now.')
@@ -131,9 +127,7 @@ function MatchStudioContent() {
           <div>
             <p className="text-title-md">Unable to fetch match run</p>
             <p className="text-body-sm">
-              {pollApiError
-                ? `${pollApiError.body.message}${pollApiError.body.trace_id ? ` (Trace ID: ${pollApiError.body.trace_id})` : ''}`
-                : 'Check your connection and retry.'}
+              {pollApiError ? pollApiError.body.message : 'Check your connection and retry.'}
             </p>
           </div>
           <Button variant="outline" onClick={() => refetch()}>

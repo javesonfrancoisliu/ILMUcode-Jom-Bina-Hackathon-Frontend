@@ -212,7 +212,6 @@ export default function DiscoverPage() {
               <p className="text-title-md">Unable to load rooms</p>
               <p className="text-body-sm">
                 {apiError ? apiError.body.message : 'Check that the backend API is running.'}
-                {apiError?.body.trace_id ? ` (Trace ID: ${apiError.body.trace_id})` : ''}
               </p>
             </div>
           </div>

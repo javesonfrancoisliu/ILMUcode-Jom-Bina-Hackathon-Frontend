@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, LocateFixed, MapPin, Search } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, LocateFixed, MapPin, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -34,12 +34,14 @@ import {
   validateListingStep,
 } from '@/lib/listing-wizard'
 import { qk } from '@/lib/queries'
+import { getLocalTodayIsoDate } from '@/lib/student-prefs'
 import {
   AgentDashboardOutSchema,
   GENDER_POLICY_LABELS,
   type GenderPolicy,
   GeocodeListSchema,
   type GeocodeResultOut,
+  GeocodeResultOutSchema,
   PhotoCreateSchema,
   PropertyOutSchema,
   PublishUnitOutSchema,
@@ -70,12 +72,13 @@ export default function NewListingPage() {
   const [locationQuery, setLocationQuery] = useState('')
   const [geocodeResults, setGeocodeResults] = useState<GeocodeResultOut[] | null>(null)
   const [geocodeError, setGeocodeError] = useState<string | null>(null)
+  const [locationFeedback, setLocationFeedback] = useState<string | null>(null)
   const [locatingGps, setLocatingGps] = useState(false)
   const [selectedCampusId, setSelectedCampusId] = useState('')
 
   const [formData, setFormData] = useState<ListingFormData>(() => ({
     ...DEFAULT_LISTING_FORM,
-    available_from: new Date().toISOString().split('T')[0],
+    available_from: getLocalTodayIsoDate(),
   }))
 
   const dashboardQuery = useQuery({
@@ -116,6 +119,7 @@ export default function NewListingPage() {
     },
     onMutate: () => {
       setGeocodeError(null)
+      setLocationFeedback(null)
     },
     onSuccess: (results) => {
       setGeocodeResults(results)
@@ -160,9 +164,12 @@ export default function NewListingPage() {
       delete next.lng
       return next
     })
+    setLocationQuery(match.public_address)
+    setSelectedCampusId('')
     setGeocodeResults(null)
     setGeocodeError(null)
     setSubmitError(null)
+    setLocationFeedback(`Address filled: ${match.public_address} (${match.area})`)
   }
 
   const handleSelectCampusPreset = (universityId: string) => {
@@ -175,41 +182,117 @@ export default function NewListingPage() {
     setFieldErrors((prev) => {
       const next = { ...prev }
       delete next.area
+      delete next.public_address
       delete next.lat
       delete next.lng
       return next
     })
+    setLocationQuery(`Near ${match.name}`)
+    setGeocodeResults(null)
+    setGeocodeError(null)
     setSubmitError(null)
+    setLocationFeedback(`Campus area filled: Near ${match.name} (${match.short_name || match.name})`)
   }
 
-  const handleUseCurrentLocation = () => {
+  const requestBrowserPosition = (options: PositionOptions): Promise<GeolocationPosition> =>
+    new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, options)
+    })
+
+  const formatGeolocationError = (err: unknown): string => {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? Number((err as { code?: unknown }).code)
+        : 0
+    if (code === 1) {
+      return 'Location permission denied. Allow location access in your browser or search an address above.'
+    }
+    if (code === 2) {
+      return 'Could not detect your device location. Try searching your building or picking a nearby university.'
+    }
+    if (code === 3) {
+      return 'Location lookup timed out. Try searching your building or picking a nearby university.'
+    }
+    return 'Could not read your location. Allow permission, search an address, or enter coordinates.'
+  }
+
+  const handleUseCurrentLocation = async () => {
     setGeocodeError(null)
+    setLocationFeedback(null)
+    if (typeof window !== 'undefined' && !window.isSecureContext) {
+      setGeocodeError('Browser GPS requires HTTPS or localhost. Search an address or pick a campus instead.')
+      return
+    }
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setGeocodeError('Browser GPS is unavailable. Search an address or enter coordinates manually.')
       return
     }
+
     setLocatingGps(true)
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setFormData((prev) => ({
-          ...prev,
-          lat: position.coords.latitude.toFixed(6),
-          lng: position.coords.longitude.toFixed(6),
-        }))
+    try {
+      let position: GeolocationPosition
+      try {
+        position = await requestBrowserPosition({
+          enableHighAccuracy: true,
+          timeout: 8000,
+          maximumAge: 60_000,
+        })
+      } catch (highAccErr) {
+        const errCode =
+          typeof highAccErr === 'object' && highAccErr !== null && 'code' in highAccErr
+            ? Number((highAccErr as { code?: unknown }).code)
+            : 0
+        if (errCode !== 2 && errCode !== 3) {
+          throw highAccErr
+        }
+        position = await requestBrowserPosition({
+          enableHighAccuracy: false,
+          timeout: 10_000,
+          maximumAge: 300_000,
+        })
+      }
+
+      const latStr = position.coords.latitude.toFixed(6)
+      const lngStr = position.coords.longitude.toFixed(6)
+      setFormData((prev) => ({
+        ...prev,
+        lat: latStr,
+        lng: lngStr,
+      }))
+      setFieldErrors((prev) => {
+        const next = { ...prev }
+        delete next.lat
+        delete next.lng
+        return next
+      })
+
+      try {
+        const reversedRaw = await api<unknown>(
+          `/geocode/reverse?lat=${encodeURIComponent(latStr)}&lng=${encodeURIComponent(lngStr)}`
+        )
+        const reversed = GeocodeResultOutSchema.parse(reversedRaw)
+        setFormData((prev) => applyGeocodeResult({ ...prev, lat: latStr, lng: lngStr }, reversed))
         setFieldErrors((prev) => {
           const next = { ...prev }
+          delete next.area
+          delete next.public_address
           delete next.lat
           delete next.lng
           return next
         })
-        setLocatingGps(false)
-      },
-      () => {
-        setGeocodeError('Could not read your location. Allow permission, search an address, or enter coordinates.')
-        setLocatingGps(false)
-      },
-      { enableHighAccuracy: true, timeout: 8000 }
-    )
+        setLocationQuery(reversed.public_address)
+        setGeocodeResults(null)
+        setLocationFeedback(`GPS filled: ${reversed.public_address} (${reversed.area})`)
+      } catch {
+        setLocationFeedback(
+          `GPS coordinates filled (${latStr}, ${lngStr}). Enter area and street name below.`
+        )
+      }
+    } catch (gpsErr) {
+      setGeocodeError(formatGeolocationError(gpsErr))
+    } finally {
+      setLocatingGps(false)
+    }
   }
 
   const handleNextStep = () => {
@@ -445,6 +528,16 @@ export default function NewListingPage() {
                   </p>
                 )}
 
+                {locationFeedback && (
+                  <p
+                    role="status"
+                    className="flex items-center gap-1.5 rounded-lg border border-outline bg-mint/40 px-3 py-2 text-xs text-on-surface"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                    <span>{locationFeedback}</span>
+                  </p>
+                )}
+
                 {geocodeResults && (
                   <div className="space-y-1.5">
                     {geocodeResults.length === 0 ? (
@@ -458,7 +551,7 @@ export default function NewListingPage() {
                             <button
                               type="button"
                               onClick={() => handleSelectGeocode(match)}
-                              className="w-full px-3 py-2 text-left hover:bg-surface-variant transition-colors"
+                              className="w-full cursor-pointer px-3 py-2 text-left hover:bg-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
                             >
                               <p className="text-sm font-medium text-on-surface">
                                 {match.public_address}

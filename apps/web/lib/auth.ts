@@ -6,6 +6,8 @@ export const CLERK_ROUTES = {
   signUpFallbackRedirectUrl: '/onboarding',
 } as const
 
+export const AUTH_ME_STALE_TIME_MS = 5 * 60 * 1000
+
 export interface ClerkTokenBridge {
   getToken: () => Promise<string | null>
   mount: () => void

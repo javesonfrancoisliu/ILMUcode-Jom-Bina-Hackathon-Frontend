@@ -66,11 +66,7 @@ export function MatchChatPanel({ runId }: { runId: string }) {
     },
     onError: (err) => {
       if (err instanceof ApiError) {
-        setErrorText(
-          err.body.trace_id
-            ? `${err.body.message} (Trace ID: ${err.body.trace_id})`
-            : err.body.message
-        )
+        setErrorText(err.body.message)
         return
       }
       setErrorText('Unable to get a match chat reply right now.')

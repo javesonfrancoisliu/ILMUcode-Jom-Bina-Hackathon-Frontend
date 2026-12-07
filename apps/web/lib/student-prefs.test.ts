@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  getLocalTodayIsoDate,
   hasAmenitySelected,
+  isValidFutureOrTodayMoveInDate,
   mergeStudentPrefsGender,
   normalizeRoomTypePref,
   normalizeSleepPref,
@@ -57,4 +59,14 @@ test('validateStudentBudgetRange requires positive numeric min and max budgets w
   assert.equal('error' in validateStudentBudgetRange('-100', '950'), true)
   assert.equal('error' in validateStudentBudgetRange('abc', '950'), true)
   assert.equal('error' in validateStudentBudgetRange('1200', '900'), true)
+})
+
+test('getLocalTodayIsoDate and isValidFutureOrTodayMoveInDate reject past dates cleanly', () => {
+  const today = getLocalTodayIsoDate(new Date(2026, 11, 7, 18, 0, 0))
+  assert.equal(today, '2026-12-07')
+  assert.equal(isValidFutureOrTodayMoveInDate('2026-12-07', today), true)
+  assert.equal(isValidFutureOrTodayMoveInDate('2027-01-15', today), true)
+  assert.equal(isValidFutureOrTodayMoveInDate('2026-12-06', today), false)
+  assert.equal(isValidFutureOrTodayMoveInDate('2026-02-30', today), false)
+  assert.equal(isValidFutureOrTodayMoveInDate('', today), false)
 })

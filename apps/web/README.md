@@ -88,7 +88,7 @@ See `tailwind.config.ts` for the full token system.
 - `/agent` - Live dashboard (`GET /api/v1/agent/dashboard`, `/agent/quota`, `/agent/inquiries`, `/agent/contact-requests`)
 - `/agent/profile` - REN verification badge and contact preferences (`GET/PATCH /api/v1/me/agent-profile`)
 - `/agent/listings` - Listings table, edit/photo upload modal, and publish `402` quota modal (`GET /api/v1/agent/units`, `PATCH /api/v1/units/{id}`, `POST /api/v1/units/{id}/publish`)
-- `/agent/listings/new` - 3-step create listing wizard with OpenStreetMap Nominatim search (`GET /api/v1/geocode/search`), campus coordinate presets (`GET /api/v1/universities`), browser GPS, Step 1/2 `PATCH` draft recovery, and Cloudinary unsigned uploader
+- `/agent/listings/new` - 3-step create listing wizard with OpenStreetMap/Photon search & GPS reverse lookup (`GET /api/v1/geocode/search`, `GET /api/v1/geocode/reverse`), campus coordinate+address presets (`GET /api/v1/universities`), Step 1/2 `PATCH` draft recovery, and Cloudinary unsigned uploader
 - `/agent/inquiries` - Inquiries & `QuoteSheet` (`GET /api/v1/agent/inquiries`, `POST /api/v1/inquiries/{id}/quotes`)
 - `/agent/contact-requests` - Contact inbox (`GET /api/v1/agent/contact-requests`, `POST /api/v1/agent/contact-requests/{id}/status`)
 - `/agent/billing` - Live plan allowance (`GET /api/v1/billing/plan`)
@@ -100,9 +100,9 @@ See `tailwind.config.ts` for the full token system.
 
 ### Student (P3 owns)
 - `/discover` - Browse and filter live rooms (`GET /api/v1/units`)
-- `/units/[id]` - Room detail and student inquiry form (`GET /api/v1/units/{id}`, `POST /api/v1/inquiries`)
+- `/units/[id]` - Room detail and duplicate-safe student inquiry panel (`GET /api/v1/units/{id}`, `GET/POST /api/v1/inquiries`)
 - `/onboarding` - Post-signup role chooser (`POST /api/v1/me/role` -> `/onboarding/student` or `/agent/profile`)
-- `/onboarding/student` - 3-step profile onboarding (`GET/PUT /api/v1/me/profile`, searchable `/api/v1/universities` picker)
+- `/onboarding/student` - 3-step profile onboarding (`GET/PUT /api/v1/me/profile`, searchable `/api/v1/universities` picker, today+ move-in date validation)
 - `/match` - AI-powered Match Studio with 1.5s polling and follow-up chat
 - `/match/[bundleId]` - Bundle detail and no-store agent contact reveal
 - `/inbox` - Student inquiries & received quotes inbox (`GET /api/v1/inquiries`)
@@ -130,7 +130,7 @@ See `tailwind.config.ts` for the full token system.
 npm run build      # Production build
 npm run lint       # ESLint
 npm run type-check # TypeScript check
-node --test lib/api.test.ts lib/auth.test.ts lib/schemas.test.ts lib/match-helpers.test.ts lib/agent-helpers.test.ts lib/universities.test.ts lib/labels.test.ts lib/student-prefs.test.ts # API, auth, schema, label, and helper unit tests
+node --test lib/api.test.ts lib/auth.test.ts lib/schemas.test.ts lib/match-helpers.test.ts lib/agent-helpers.test.ts lib/universities.test.ts lib/labels.test.ts lib/student-prefs.test.ts lib/unit-inquiry.test.ts # API, auth, schema, label, and helper unit tests
 ```
 
 ## 📚 Documentation

@@ -177,7 +177,8 @@ export function applyUniversityPreset(
   const area = university.short_name?.trim() || university.name.trim()
   return {
     ...prev,
-    area: prev.area.trim() || area,
+    area,
+    public_address: `Near ${university.name.trim()}`.slice(0, 255),
     lat: university.lat.toFixed(6),
     lng: university.lng.toFixed(6),
   }

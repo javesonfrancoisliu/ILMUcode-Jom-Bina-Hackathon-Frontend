@@ -16,9 +16,7 @@ export interface CloudinaryUploadConfig {
 
 export function formatApiErrorMessage(err: unknown): string {
   if (err instanceof ApiError) {
-    return err.body.trace_id
-      ? `${err.body.message} (trace_id: ${err.body.trace_id})`
-      : err.body.message
+    return err.body.message
   }
   if (err instanceof z.ZodError) {
     const messages = Array.from(

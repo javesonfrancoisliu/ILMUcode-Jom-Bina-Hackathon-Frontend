@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -27,7 +27,9 @@ import {
   type StudentProfileUpdate,
 } from '@/lib/schemas'
 import {
+  getLocalTodayIsoDate,
   hasAmenitySelected,
+  isValidFutureOrTodayMoveInDate,
   mergeStudentPrefsGender,
   normalizeRoomTypePref,
   normalizeSleepPref,
@@ -144,6 +146,7 @@ function StudentOnboardingContent() {
   const [hydrated, setHydrated] = useState(false)
   const [errorText, setErrorText] = useState<string | null>(null)
   const [savedAt, setSavedAt] = useState<string | null>(null)
+  const todayIso = useMemo(() => getLocalTodayIsoDate(), [])
 
   const { data: profile, isLoading, error, refetch } = useQuery({
     queryKey: qk.student.profile(),
@@ -173,11 +176,7 @@ function StudentOnboardingContent() {
     },
     onError: (err) => {
       if (err instanceof ApiError) {
-        setErrorText(
-          err.body.trace_id
-            ? `${err.body.message} (Trace ID: ${err.body.trace_id})`
-            : err.body.message
-        )
+        setErrorText(err.body.message)
         return
       }
       setErrorText('Unable to save student preferences.')
@@ -196,6 +195,10 @@ function StudentOnboardingContent() {
     }
     if (!form.move_in_date) {
       setErrorText('Select a target move-in date before saving.')
+      return null
+    }
+    if (!isValidFutureOrTodayMoveInDate(form.move_in_date, todayIso)) {
+      setErrorText('Move-in date cannot be in the past. Choose today or a future date.')
       return null
     }
     const commuteMins = Number(form.commute_max_minutes)
@@ -302,7 +305,7 @@ function StudentOnboardingContent() {
               <p className="text-title-md">Unable to load your student profile</p>
               <p className="text-body-sm">
                 {loadApiError
-                  ? `${loadApiError.body.message}${loadApiError.body.trace_id ? ` (Trace ID: ${loadApiError.body.trace_id})` : ''}`
+                  ? loadApiError.body.message
                   : 'Sign in with a student account and confirm the backend API is running.'}
               </p>
             </div>
@@ -407,9 +410,23 @@ function StudentOnboardingContent() {
                   <Input
                     id="ob-movein"
                     type="date"
+                    min={todayIso}
                     value={form.move_in_date}
-                    onChange={(e) => setForm((prev) => ({ ...prev, move_in_date: e.target.value }))}
+                    onChange={(e) => {
+                      const nextDate = e.target.value
+                      setForm((prev) => ({ ...prev, move_in_date: nextDate }))
+                      if (nextDate && !isValidFutureOrTodayMoveInDate(nextDate, todayIso)) {
+                        setErrorText('Move-in date cannot be in the past. Choose today or a future date.')
+                      } else {
+                        setErrorText(null)
+                      }
+                    }}
                   />
+                  {form.move_in_date && !isValidFutureOrTodayMoveInDate(form.move_in_date, todayIso) && (
+                    <p className="text-body-sm text-error">
+                      Choose today ({todayIso}) or a future date.
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-xs">

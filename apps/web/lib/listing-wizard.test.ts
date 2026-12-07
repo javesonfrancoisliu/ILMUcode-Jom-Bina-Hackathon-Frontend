@@ -89,15 +89,22 @@ test('applyGeocodeResult and applyUniversityPreset populate coordinates and pres
   assert.equal(afterGeo.address_private, 'Unit 12-03')
   assert.equal(afterGeo.title, 'Middle Room')
 
-  const afterUni = applyUniversityPreset(DEFAULT_LISTING_FORM, {
-    id: 'uni_1',
-    name: 'Universiti Kebangsaan Malaysia',
-    short_name: 'UKM',
-    type: 'public',
-    lat: 2.9293,
-    lng: 101.7785,
-  })
+  const afterUni = applyUniversityPreset(
+    {
+      ...DEFAULT_LISTING_FORM,
+      area: 'Old Area',
+    },
+    {
+      id: 'uni_1',
+      name: 'Universiti Kebangsaan Malaysia',
+      short_name: 'UKM',
+      type: 'public',
+      lat: 2.9293,
+      lng: 101.7785,
+    }
+  )
   assert.equal(afterUni.area, 'UKM')
+  assert.equal(afterUni.public_address, 'Near Universiti Kebangsaan Malaysia')
   assert.equal(afterUni.lat, '2.929300')
   assert.equal(afterUni.lng, '101.778500')
 })

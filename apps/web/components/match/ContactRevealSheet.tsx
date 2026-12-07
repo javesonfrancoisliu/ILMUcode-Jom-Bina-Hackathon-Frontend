@@ -94,11 +94,7 @@ export function ContactRevealSheet({
     onError: (err, vars) => {
       if (activeUnitIdRef.current !== vars.targetUnitId) return
       if (err instanceof ApiError) {
-        setErrorText(
-          err.body.trace_id
-            ? `${err.body.message} (Trace ID: ${err.body.trace_id})`
-            : err.body.message
-        )
+        setErrorText(err.body.message)
         return
       }
       setErrorText('Unable to reveal agent contact right now.')

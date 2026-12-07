@@ -3,10 +3,12 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useAuth } from '@clerk/nextjs'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowUpRight,
   BadgeCheck,
   Calendar,
   CheckCircle2,
@@ -15,25 +17,47 @@ import {
   Send,
   ShieldCheck,
 } from 'lucide-react'
+import { useClerkEnabled } from '@/components/providers/Providers'
 import { PhotoGalleryLightbox } from '@/components/listing/PhotoGalleryLightbox'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
 import { ApiError, api } from '@/lib/api'
+import { AUTH_ME_STALE_TIME_MS, type UserRole } from '@/lib/auth'
+import { cn } from '@/lib/cn'
 import { formatAmenityLabel, formatRoomTypeLabel, formatStatusLabel } from '@/lib/labels'
 import { qk } from '@/lib/queries'
 import {
   GENDER_POLICY_LABELS,
   InquiryCreateSchema,
+  MeOutSchema,
   PublicUnitSummarySchema,
+  StudentInquiriesPageSchema,
   type InquiryOut,
   type PublicUnitSummary,
+  type StudentInquiryItem,
 } from '@/lib/schemas'
+import {
+  findActiveUnitInquiry,
+  isInquiryConflictError,
+  resolveInquiryPanelState,
+} from '@/lib/unit-inquiry'
 import { formatMoney } from '@/lib/utils'
 
-export default function UnitDetailPage() {
-  const params = useParams<{ id: string }>()
-  const unitId = params.id
+function InquiryPanel({
+  unitId,
+  agentId,
+  unitTitle,
+  role,
+  inquiriesEnabled,
+}: {
+  unitId: string
+  agentId: string
+  unitTitle: string | null
+  role?: UserRole | null
+  inquiriesEnabled: boolean
+}) {
+  const queryClient = useQueryClient()
   const [intent, setIntent] = useState<'ask' | 'viewing' | 'apply'>('viewing')
   const [message, setMessage] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
@@ -45,14 +69,21 @@ export default function UnitDetailPage() {
     setMessage('')
   }, [unitId])
 
-  const { data: unit, isLoading, error, refetch } = useQuery({
-    queryKey: qk.units.detail(unitId),
+  const studentInquiriesQuery = useQuery({
+    queryKey: qk.student.inquiries(),
+    enabled: Boolean(unitId) && inquiriesEnabled,
+    staleTime: 30_000,
+    retry: false,
     queryFn: async () =>
-      PublicUnitSummarySchema.parse(
-        await api<PublicUnitSummary>(`/units/${encodeURIComponent(unitId)}`)
+      StudentInquiriesPageSchema.parse(
+        await api<unknown>('/inquiries?limit=50')
       ),
-    enabled: Boolean(unitId),
   })
+
+  const existingInquiry: StudentInquiryItem | null = findActiveUnitInquiry(
+    unitId,
+    studentInquiriesQuery.data?.data
+  )
 
   const inquiryMutation = useMutation({
     mutationFn: (payload: { unit_id: string; intent: string; message?: string | null }) =>
@@ -64,18 +95,34 @@ export default function UnitDetailPage() {
       setSubmitted(created)
       setMessage('')
       setFormError(null)
+      void queryClient.invalidateQueries({ queryKey: qk.student.inquiries() })
     },
     onError: (err) => {
+      if (isInquiryConflictError(err) && err instanceof ApiError) {
+        const details =
+          err.body.details && typeof err.body.details === 'object'
+            ? (err.body.details as Record<string, unknown>)
+            : null
+        const rawInquiryId = details?.inquiry_id
+        setSubmitted({
+          inquiry_id: typeof rawInquiryId === 'string' && rawInquiryId ? rawInquiryId : 'active',
+          unit_id: unitId,
+          unit_title: unitTitle,
+          agent_id: agentId,
+          intent,
+          status: 'open',
+          created_at: new Date().toISOString(),
+        })
+        setFormError(null)
+        void queryClient.invalidateQueries({ queryKey: qk.student.inquiries() })
+        return
+      }
       if (err instanceof ApiError) {
         if (err.status === 401) {
           setFormError('Please sign in with a student account before sending an inquiry.')
           return
         }
-        setFormError(
-          err.body.trace_id
-            ? `${err.body.message} (Trace ID: ${err.body.trace_id})`
-            : err.body.message
-        )
+        setFormError(err.body.message)
         return
       }
       setFormError('Unable to send inquiry right now.')
@@ -97,6 +144,137 @@ export default function UnitDetailPage() {
     inquiryMutation.mutate(parsed.data)
   }
 
+  const panelState = resolveInquiryPanelState({
+    role,
+    submitted,
+    existingInquiry,
+  })
+
+  if (panelState.kind === 'role_blocked') {
+    return (
+      <div className="rounded-xl bg-surface border border-outline p-lg space-y-sm text-body-sm text-on-surface-variant">
+        <p className="text-title-sm text-on-surface">Student account required</p>
+        <p>
+          You are currently signed in as {panelState.role === 'admin' ? 'an admin' : 'an agent'}. Only student accounts can send room inquiries.
+        </p>
+      </div>
+    )
+  }
+
+  if (panelState.kind === 'active_inquiry') {
+    return (
+      <div className="rounded-xl bg-mint/40 border border-outline p-lg space-y-md">
+        <div className="flex items-center gap-sm text-primary font-semibold">
+          <CheckCircle2 className="w-5 h-5 shrink-0" />
+          <span>
+            {panelState.createdNow ? 'Inquiry sent' : 'Active inquiry on this room'} ({formatStatusLabel(panelState.status)})
+          </span>
+        </div>
+        <p className="text-body-sm text-on-surface-variant">
+          {panelState.inquiryId !== 'active'
+            ? `Reference ID: ${panelState.inquiryId}`
+            : 'Check your student inbox to view status updates and any agent quote.'}
+        </p>
+        <Link
+          href="/inbox"
+          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'inline-flex items-center gap-xs')}
+        >
+          Open My Inbox
+          <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+        </Link>
+      </div>
+    )
+  }
+
+  return (
+    <form onSubmit={handleInquirySubmit} className="space-y-md">
+      <div className="space-y-xs">
+        <label htmlFor="inquiry-intent" className="text-label-md text-on-surface">
+          Inquiry type
+        </label>
+        <select
+          id="inquiry-intent"
+          value={intent}
+          onChange={(e) => setIntent(e.target.value as 'ask' | 'viewing' | 'apply')}
+          className="flex h-10 w-full rounded-md border border-outline bg-surface-elevated px-md py-sm text-body-md text-on-surface"
+        >
+          <option value="viewing">Book viewing</option>
+          <option value="ask">Ask a question</option>
+          <option value="apply">Request tenancy quote</option>
+        </select>
+      </div>
+
+      <div className="space-y-xs">
+        <label htmlFor="inquiry-message" className="text-label-md text-on-surface">
+          Message (optional)
+        </label>
+        <Textarea
+          id="inquiry-message"
+          rows={3}
+          maxLength={1000}
+          placeholder="Share your move-in date, lease duration, or questions..."
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+        />
+      </div>
+
+      {formError && (
+        <p className="text-body-sm text-error" role="alert">
+          {formError}
+        </p>
+      )}
+
+      <Button type="submit" className="w-full" isLoading={inquiryMutation.isPending}>
+        <Send className="w-4 h-4 mr-sm" />
+        Send inquiry
+      </Button>
+    </form>
+  )
+}
+
+function ClerkInquiryPanel({
+  unitId,
+  agentId,
+  unitTitle,
+}: {
+  unitId: string
+  agentId: string
+  unitTitle: string | null
+}) {
+  const { isSignedIn } = useAuth()
+  const meQuery = useQuery({
+    queryKey: qk.auth.me(),
+    enabled: Boolean(isSignedIn),
+    staleTime: AUTH_ME_STALE_TIME_MS,
+    retry: false,
+    queryFn: async () => MeOutSchema.parse(await api<unknown>('/me')),
+  })
+
+  return (
+    <InquiryPanel
+      unitId={unitId}
+      agentId={agentId}
+      unitTitle={unitTitle}
+      role={isSignedIn ? meQuery.data?.role : null}
+      inquiriesEnabled={Boolean(isSignedIn) && meQuery.data?.role === 'student'}
+    />
+  )
+}
+
+export default function UnitDetailPage() {
+  const params = useParams<{ id: string }>()
+  const unitId = params.id
+  const clerkEnabled = useClerkEnabled()
+
+  const { data: unit, isLoading, error, refetch } = useQuery({
+    queryKey: qk.units.detail(unitId),
+    queryFn: async () =>
+      PublicUnitSummarySchema.parse(
+        await api<PublicUnitSummary>(`/units/${encodeURIComponent(unitId)}`)
+      ),
+    enabled: Boolean(unitId),
+  })
+
   if (isLoading) {
     return (
       <div className="space-y-2xl animate-pulse">
@@ -117,7 +295,6 @@ export default function UnitDetailPage() {
             <h1 className="text-title-lg text-on-surface">Room not available</h1>
             <p className="text-body-md text-on-surface-variant">
               {apiError ? apiError.body.message : 'Unable to fetch room details.'}
-              {apiError?.body.trace_id ? ` (Trace ID: ${apiError.body.trace_id})` : ''}
             </p>
           </div>
         </div>
@@ -256,7 +433,7 @@ export default function UnitDetailPage() {
               href="/match"
               className="w-full inline-flex items-center justify-center min-h-[44px] px-xl rounded-lg bg-mint text-on-mint border border-outline text-label-lg hover:bg-mint-hover transition-colors"
             >
-              Match this area with roommates
+              Find roommates in Match Studio
             </Link>
           </section>
 
@@ -268,62 +445,19 @@ export default function UnitDetailPage() {
               </p>
             </div>
 
-            {submitted ? (
-              <div className="rounded-xl bg-mint/40 border border-outline p-lg space-y-sm">
-                <div className="flex items-center gap-sm text-primary font-semibold">
-                  <CheckCircle2 className="w-5 h-5" />
-                  Inquiry sent ({formatStatusLabel(submitted.status)})
-                </div>
-                <p className="text-body-sm text-on-surface-variant">
-                  Reference ID: {submitted.inquiry_id}
-                </p>
-                <Button variant="outline" size="sm" onClick={() => setSubmitted(null)}>
-                  Send another question
-                </Button>
-              </div>
+            {clerkEnabled ? (
+              <ClerkInquiryPanel
+                unitId={unitId}
+                agentId={unit.property_id}
+                unitTitle={unit.title}
+              />
             ) : (
-              <form onSubmit={handleInquirySubmit} className="space-y-md">
-                <div className="space-y-xs">
-                  <label htmlFor="inquiry-intent" className="text-label-md text-on-surface">
-                    Inquiry type
-                  </label>
-                  <select
-                    id="inquiry-intent"
-                    value={intent}
-                    onChange={(e) => setIntent(e.target.value as 'ask' | 'viewing' | 'apply')}
-                    className="flex h-10 w-full rounded-md border border-outline bg-surface-elevated px-md py-sm text-body-md text-on-surface"
-                  >
-                    <option value="viewing">Book viewing</option>
-                    <option value="ask">Ask a question</option>
-                    <option value="apply">Request tenancy quote</option>
-                  </select>
-                </div>
-
-                <div className="space-y-xs">
-                  <label htmlFor="inquiry-message" className="text-label-md text-on-surface">
-                    Message (optional)
-                  </label>
-                  <Textarea
-                    id="inquiry-message"
-                    rows={3}
-                    maxLength={1000}
-                    placeholder="Share your move-in date, lease duration, or questions..."
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                  />
-                </div>
-
-                {formError && (
-                  <p className="text-body-sm text-error" role="alert">
-                    {formError}
-                  </p>
-                )}
-
-                <Button type="submit" className="w-full" isLoading={inquiryMutation.isPending}>
-                  <Send className="w-4 h-4 mr-sm" />
-                  Send inquiry
-                </Button>
-              </form>
+              <InquiryPanel
+                unitId={unitId}
+                agentId={unit.property_id}
+                unitTitle={unit.title}
+                inquiriesEnabled={false}
+              />
             )}
           </section>
         </aside>
