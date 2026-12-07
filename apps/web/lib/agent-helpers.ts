@@ -2,6 +2,12 @@ import { z } from 'zod'
 import { ApiError } from './api.ts'
 import { buildTelHref, sanitizePhoneDigits } from './match-helpers.ts'
 
+export const AGENT_LIST_LIMIT = 50
+
+export function shouldHydrateAgentProfile(hydrated: boolean, isPending: boolean): boolean {
+  return !hydrated && !isPending
+}
+
 export interface CloudinaryUploadConfig {
   cloudName: string
   uploadPreset: string

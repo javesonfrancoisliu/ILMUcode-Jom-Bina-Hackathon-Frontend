@@ -6,6 +6,7 @@ import {
   normalizeRoomTypePref,
   normalizeSleepPref,
   toggleAmenitySelection,
+  validateStudentBudgetRange,
 } from './student-prefs.ts'
 
 test('normalizeSleepPref maps legacy and current sleep values cleanly', () => {
@@ -46,4 +47,14 @@ test('mergeStudentPrefsGender preserves existing gender on profile prefs without
     mergeStudentPrefsGender({}, { roommate_gender: 'any', sleep: 'flexible' }),
     { roommate_gender: 'any', sleep: 'flexible' }
   )
+})
+
+test('validateStudentBudgetRange requires positive numeric min and max budgets with min <= max', () => {
+  assert.deepEqual(validateStudentBudgetRange('650', '950'), { minRm: 650, maxRm: 950 })
+  assert.equal('error' in validateStudentBudgetRange('', '950'), true)
+  assert.equal('error' in validateStudentBudgetRange('650', ''), true)
+  assert.equal('error' in validateStudentBudgetRange('0', '950'), true)
+  assert.equal('error' in validateStudentBudgetRange('-100', '950'), true)
+  assert.equal('error' in validateStudentBudgetRange('abc', '950'), true)
+  assert.equal('error' in validateStudentBudgetRange('1200', '900'), true)
 })

@@ -56,3 +56,20 @@ export function mergeStudentPrefsGender(
   }
   return nextPrefs
 }
+
+export function validateStudentBudgetRange(
+  minRmRaw: string,
+  maxRmRaw: string
+): { minRm: number; maxRm: number } | { error: string } {
+  const minTrimmed = minRmRaw.trim()
+  const maxTrimmed = maxRmRaw.trim()
+  const minRm = Number(minTrimmed)
+  const maxRm = Number(maxTrimmed)
+  if (!minTrimmed || !maxTrimmed || !Number.isFinite(minRm) || minRm <= 0 || !Number.isFinite(maxRm) || maxRm <= 0) {
+    return { error: 'Enter positive RM amounts for minimum and maximum budget.' }
+  }
+  if (minRm > maxRm) {
+    return { error: 'Minimum monthly budget cannot exceed maximum monthly budget.' }
+  }
+  return { minRm, maxRm }
+}

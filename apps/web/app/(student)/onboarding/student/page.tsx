@@ -32,6 +32,7 @@ import {
   normalizeRoomTypePref,
   normalizeSleepPref,
   toggleAmenitySelection,
+  validateStudentBudgetRange,
   type StudentRoomType,
   type StudentSleepSchedule,
 } from '@/lib/student-prefs'
@@ -74,8 +75,8 @@ const DEFAULT_FORM: FormState = {
   university: '',
   move_in_date: '',
   lease_months: 12,
-  budget_min_rm: '650',
-  budget_max_rm: '950',
+  budget_min_rm: '',
+  budget_max_rm: '',
   roommate_gender: 'any',
   room_type: 'single',
   commute_max_minutes: '25',
@@ -112,9 +113,13 @@ function fromProfile(profile: StudentProfileOut): FormState {
     move_in_date: profile.move_in_date || '',
     lease_months: profile.lease_months ?? 12,
     budget_min_rm:
-      profile.budget_min != null ? String(Math.round(profile.budget_min / 100)) : '650',
+      profile.budget_min != null && profile.budget_min > 0
+        ? String(Math.round(profile.budget_min / 100))
+        : '',
     budget_max_rm:
-      profile.budget_max != null ? String(Math.round(profile.budget_max / 100)) : '950',
+      profile.budget_max != null && profile.budget_max > 0
+        ? String(Math.round(profile.budget_max / 100))
+        : '',
     roommate_gender: roommateGender,
     room_type: normalizeRoomTypePref(prefs.room_type),
     commute_max_minutes:
@@ -180,10 +185,9 @@ function StudentOnboardingContent() {
   })
 
   function buildPayload(): StudentProfileUpdate | null {
-    const minRm = Number(form.budget_min_rm)
-    const maxRm = Number(form.budget_max_rm)
-    if (!Number.isFinite(minRm) || minRm <= 0 || !Number.isFinite(maxRm) || maxRm <= 0) {
-      setErrorText('Enter positive RM amounts for minimum and maximum budget.')
+    const budgetResult = validateStudentBudgetRange(form.budget_min_rm, form.budget_max_rm)
+    if ('error' in budgetResult) {
+      setErrorText(budgetResult.error)
       return null
     }
     if (!form.university.trim()) {
@@ -197,8 +201,8 @@ function StudentOnboardingContent() {
     const commuteMins = Number(form.commute_max_minutes)
     const candidate: StudentProfileUpdate = {
       university: form.university.trim(),
-      budget_min: Math.round(minRm * 100),
-      budget_max: Math.round(maxRm * 100),
+      budget_min: Math.round(budgetResult.minRm * 100),
+      budget_max: Math.round(budgetResult.maxRm * 100),
       move_in_date: form.move_in_date,
       lease_months: form.lease_months,
       matchable: form.matchable,
@@ -234,6 +238,18 @@ function StudentOnboardingContent() {
     } catch {
       return
     }
+  }
+
+  function navigateToStep(nextStep: 1 | 2 | 3) {
+    if (step === 1 && nextStep > 1) {
+      const budgetResult = validateStudentBudgetRange(form.budget_min_rm, form.budget_max_rm)
+      if ('error' in budgetResult) {
+        setErrorText(budgetResult.error)
+        return
+      }
+      setErrorText(null)
+    }
+    setStep(nextStep)
   }
 
   function toggleAmenity(id: string) {
@@ -306,7 +322,7 @@ function StudentOnboardingContent() {
           <button
             key={item.id}
             type="button"
-            onClick={() => setStep(item.id)}
+            onClick={() => navigateToStep(item.id)}
             className={`text-left p-lg rounded-xl bg-surface-elevated flex items-center gap-md transition-colors ${
               step === item.id ? 'border-2 border-primary' : 'border border-outline'
             }`}
@@ -426,6 +442,7 @@ function StudentOnboardingContent() {
                     type="number"
                     min={100}
                     step={50}
+                    placeholder="e.g., 650"
                     value={form.budget_min_rm}
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, budget_min_rm: e.target.value }))
@@ -442,6 +459,7 @@ function StudentOnboardingContent() {
                     type="number"
                     min={100}
                     step={50}
+                    placeholder="e.g., 950"
                     value={form.budget_max_rm}
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, budget_max_rm: e.target.value }))
@@ -669,8 +687,16 @@ function StudentOnboardingContent() {
                     {form.university || 'University not selected'} · {formatRoomTypeLabel(form.room_type)}
                   </p>
                   <p className="text-body-md text-on-surface-variant tabular-nums">
-                    {formatMoney(Math.round((Number(form.budget_min_rm) || 0) * 100))} to{' '}
-                    {formatMoney(Math.round((Number(form.budget_max_rm) || 0) * 100))}/mo
+                    {(() => {
+                      const budgetResult = validateStudentBudgetRange(
+                        form.budget_min_rm,
+                        form.budget_max_rm
+                      )
+                      if ('error' in budgetResult) {
+                        return 'Budget not set'
+                      }
+                      return `${formatMoney(Math.round(budgetResult.minRm * 100))} to ${formatMoney(Math.round(budgetResult.maxRm * 100))}/mo`
+                    })()}
                   </p>
                   <p className="text-body-md text-on-surface-variant">
                     Move-in {form.move_in_date || 'Not set'} · {form.lease_months} months
@@ -730,7 +756,7 @@ function StudentOnboardingContent() {
               </Button>
 
               {step < 3 ? (
-                <Button type="button" onClick={() => setStep((step + 1) as 2 | 3)}>
+                <Button type="button" onClick={() => navigateToStep((step + 1) as 2 | 3)}>
                   Continue
                   <ArrowRight className="w-4 h-4 ml-xs" />
                 </Button>

@@ -10,7 +10,7 @@ import { InquiryList, type Inquiry } from '@/components/agent/InquiryList'
 import { QuoteSheet, type QuoteFormData } from '@/components/agent/QuoteSheet'
 import { QuotaMeter } from '@/components/listing/QuotaMeter'
 import { api } from '@/lib/api'
-import { formatApiErrorMessage } from '@/lib/agent-helpers'
+import { AGENT_LIST_LIMIT, formatApiErrorMessage } from '@/lib/agent-helpers'
 import { qk } from '@/lib/queries'
 import {
   AgentInquiriesPageSchema,
@@ -44,7 +44,9 @@ export default function InquiriesPage() {
   const inquiriesQuery = useQuery({
     queryKey: qk.agent.inquiries(),
     queryFn: async () =>
-      AgentInquiriesPageSchema.parse(await api<unknown>('/agent/inquiries?limit=50')),
+      AgentInquiriesPageSchema.parse(
+        await api<unknown>(`/agent/inquiries?limit=${AGENT_LIST_LIMIT}`)
+      ),
   })
 
   const quotaQuery = useQuery({

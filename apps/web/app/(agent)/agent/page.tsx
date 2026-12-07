@@ -12,8 +12,7 @@ import { InquiryList, type Inquiry } from '@/components/agent/InquiryList'
 import { ViewsChart } from '@/components/agent/ViewsChart'
 import { QuotaMeter } from '@/components/listing/QuotaMeter'
 import { api } from '@/lib/api'
-import { formatApiErrorMessage } from '@/lib/agent-helpers'
-import { getMockViews, sumViews } from '@/lib/analytics'
+import { AGENT_LIST_LIMIT, formatApiErrorMessage } from '@/lib/agent-helpers'
 import { qk } from '@/lib/queries'
 import {
   AgentDashboardOutSchema,
@@ -26,7 +25,6 @@ import { formatRelativeTime } from '@/lib/utils'
 
 export default function AgentDashboard() {
   const router = useRouter()
-  const views30d = getMockViews('30d').units.reduce((sum, u) => sum + sumViews(u.points), 0)
 
   const profileQuery = useQuery({
     queryKey: qk.agent.profile(),
@@ -46,13 +44,17 @@ export default function AgentDashboard() {
   const inquiriesQuery = useQuery({
     queryKey: qk.agent.inquiries(),
     queryFn: async () =>
-      AgentInquiriesPageSchema.parse(await api<unknown>('/agent/inquiries?limit=50')),
+      AgentInquiriesPageSchema.parse(
+        await api<unknown>(`/agent/inquiries?limit=${AGENT_LIST_LIMIT}`)
+      ),
   })
 
   const contactsQuery = useQuery({
     queryKey: qk.agent.contactRequests('all'),
     queryFn: async () =>
-      ContactRequestsPageSchema.parse(await api<unknown>('/agent/contact-requests?limit=50')),
+      ContactRequestsPageSchema.parse(
+        await api<unknown>(`/agent/contact-requests?limit=${AGENT_LIST_LIMIT}`)
+      ),
   })
 
   const firstError =
@@ -76,7 +78,7 @@ export default function AgentDashboard() {
   const recentContacts = (contactsQuery.data?.data || []).slice(0, 3)
 
   const stats = {
-    views: views30d,
+    views: null,
     inquiries: inquiriesQuery.data?.data.length ?? 0,
     quotes: quotaQuery.data?.credits_used ?? 0,
     contacts: contactsQuery.data?.data.length ?? 0,
@@ -157,12 +159,7 @@ export default function AgentDashboard() {
         />
       )}
 
-      <div className="space-y-2">
-        <ViewsChart />
-        <p className="text-xs text-on-surface-variant">
-          Sample 30-day listing views trend shown for layout preview.
-        </p>
-      </div>
+      <ViewsChart />
 
       <Card className="p-2xl">
         <div className="flex justify-between items-center mb-lg">

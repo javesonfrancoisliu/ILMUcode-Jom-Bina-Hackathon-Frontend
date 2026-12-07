@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ContactInbox, type ContactInboxItem } from '@/components/contact/ContactInbox'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { api } from '@/lib/api'
-import { formatApiErrorMessage } from '@/lib/agent-helpers'
+import { AGENT_LIST_LIMIT, formatApiErrorMessage } from '@/lib/agent-helpers'
 import { qk } from '@/lib/queries'
 import {
   ContactRequestsPageSchema,
@@ -23,7 +23,9 @@ export default function ContactRequestsPage() {
   const contactsQuery = useQuery({
     queryKey: qk.agent.contactRequests('all'),
     queryFn: async () =>
-      ContactRequestsPageSchema.parse(await api<unknown>('/agent/contact-requests?limit=50')),
+      ContactRequestsPageSchema.parse(
+        await api<unknown>(`/agent/contact-requests?limit=${AGENT_LIST_LIMIT}`)
+      ),
   })
 
   const statusMutation = useMutation({
