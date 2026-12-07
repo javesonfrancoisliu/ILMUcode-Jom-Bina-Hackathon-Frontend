@@ -27,14 +27,24 @@ import {
   type StudentProfileUpdate,
 } from '@/lib/schemas'
 import {
+  formatProfileChoiceLabel,
   getLocalTodayIsoDate,
   hasAmenitySelected,
+  HOBBY_PRESETS,
   isValidFutureOrTodayMoveInDate,
+  LANGUAGE_PRESETS,
   mergeStudentPrefsGender,
+  NATIONALITY_PRESETS,
+  normalizeBackgroundValue,
+  normalizeCapitalizedTag,
+  normalizeCapitalizedTagList,
   normalizeRoomTypePref,
   normalizeSleepPref,
   parseCommuteMaxMinutes,
+  PREFER_NOT_TO_SAY,
+  RACE_OPTIONS,
   toggleAmenitySelection,
+  toggleCapitalizedTag,
   validateStudentBudgetRange,
   type StudentRoomType,
   type StudentSleepSchedule,
@@ -56,10 +66,137 @@ const SLEEP_LABELS: Record<StudentSleepSchedule, string> = {
   late: 'Night owl',
 }
 
+interface TagChipSelectorProps {
+  id: string
+  label: string
+  presets: readonly string[]
+  selected: string[]
+  maxItems: number
+  placeholder: string
+  onChange: (next: string[]) => void
+}
+
+function TagChipSelector({
+  id,
+  label,
+  presets,
+  selected,
+  maxItems,
+  placeholder,
+  onChange,
+}: TagChipSelectorProps) {
+  const [customInput, setCustomInput] = useState('')
+  const [inputError, setInputError] = useState<string | null>(null)
+  const presetLower = new Set(presets.map((item) => item.toLowerCase()))
+  const customSelected = selected.filter((item) => !presetLower.has(item.toLowerCase()))
+
+  function handleAddCustom() {
+    const normalized = normalizeCapitalizedTag(customInput)
+    if (!normalized) {
+      setInputError('Use letters, numbers, or basic punctuation (max 32 chars).')
+      return
+    }
+    if (
+      selected.length >= maxItems &&
+      !selected.some((item) => item.toLowerCase() === normalized.toLowerCase())
+    ) {
+      setInputError(`You can select up to ${maxItems} items.`)
+      return
+    }
+    if (!selected.some((item) => item.toLowerCase() === normalized.toLowerCase())) {
+      onChange([...selected, normalized])
+    }
+    setCustomInput('')
+    setInputError(null)
+  }
+
+  return (
+    <div className="space-y-sm">
+      <div className="flex items-center justify-between gap-sm">
+        <label htmlFor={id} className="text-label-md text-on-surface">
+          {label}
+        </label>
+        <span className="text-body-sm text-on-surface-variant tabular-nums">
+          {selected.length}/{maxItems} selected
+        </span>
+      </div>
+
+      <div className="flex flex-wrap gap-sm">
+        {presets.map((preset) => {
+          const active = selected.some((item) => item.toLowerCase() === preset.toLowerCase())
+          return (
+            <button
+              key={preset}
+              type="button"
+              aria-pressed={active}
+              onClick={() => {
+                setInputError(null)
+                onChange(toggleCapitalizedTag(selected, preset, maxItems))
+              }}
+              className={`min-h-[38px] px-md rounded-full text-label-md border transition-colors ${
+                active
+                  ? 'bg-primary text-on-primary border-primary'
+                  : 'bg-surface-elevated text-on-surface border-outline'
+              }`}
+            >
+              {preset}
+            </button>
+          )
+        })}
+
+        {customSelected.map((tag) => (
+          <button
+            key={tag}
+            type="button"
+            aria-pressed={true}
+            onClick={() => onChange(toggleCapitalizedTag(selected, tag, maxItems))}
+            className="min-h-[38px] px-md rounded-full text-label-md border bg-primary text-on-primary border-primary transition-colors"
+          >
+            {tag} ×
+          </button>
+        ))}
+      </div>
+
+      <div className="flex gap-sm">
+        <Input
+          id={id}
+          maxLength={32}
+          placeholder={placeholder}
+          value={customInput}
+          onChange={(e) => {
+            setCustomInput(e.target.value)
+            if (inputError) setInputError(null)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              handleAddCustom()
+            }
+          }}
+        />
+        <Button type="button" variant="outline" onClick={handleAddCustom}>
+          Add
+        </Button>
+      </div>
+
+      {inputError && (
+        <p className="text-body-sm text-error" role="alert">
+          {inputError}
+        </p>
+      )}
+    </div>
+  )
+}
+
 interface FormState {
   full_name: string
   phone: string
   gender: 'female' | 'male' | ''
+  nationality_choice: string
+  nationality_custom: string
+  race: string
+  languages: string[]
+  hobbies: string[]
   university: string
   move_in_date: string
   lease_months: number
@@ -81,6 +218,11 @@ const DEFAULT_FORM: FormState = {
   full_name: '',
   phone: '',
   gender: '',
+  nationality_choice: '',
+  nationality_custom: '',
+  race: '',
+  languages: ['English'],
+  hobbies: [],
   university: '',
   move_in_date: '',
   lease_months: 12,
@@ -120,10 +262,37 @@ function fromProfile(profile: StudentProfileOut): FormState {
   const ownGender =
     prefs.gender === 'female' || prefs.gender === 'male' ? prefs.gender : ''
 
+  const savedNationality =
+    typeof prefs.nationality === 'string'
+      ? normalizeBackgroundValue(prefs.nationality, 60) || ''
+      : ''
+  const isPresetNationality =
+    savedNationality === PREFER_NOT_TO_SAY ||
+    NATIONALITY_PRESETS.some(
+      (preset) => preset.toLowerCase() === savedNationality.toLowerCase()
+    )
+  const nationalityChoice = savedNationality
+    ? isPresetNationality
+      ? savedNationality
+      : '__custom__'
+    : ''
+  const nationalityCustom =
+    savedNationality && !isPresetNationality ? savedNationality : ''
+
+  const savedRace =
+    typeof prefs.race === 'string' ? normalizeBackgroundValue(prefs.race, 48) || '' : ''
+  const savedLanguages = normalizeCapitalizedTagList(prefs.languages, 8)
+  const savedHobbies = normalizeCapitalizedTagList(prefs.hobbies, 10)
+
   return {
     full_name: profile.full_name || '',
     phone: profile.phone || '',
     gender: ownGender,
+    nationality_choice: nationalityChoice,
+    nationality_custom: nationalityCustom,
+    race: savedRace,
+    languages: savedLanguages.length > 0 ? savedLanguages : DEFAULT_FORM.languages,
+    hobbies: savedHobbies,
     university: profile.university || DEFAULT_FORM.university,
     move_in_date: profile.move_in_date || '',
     lease_months: profile.lease_months ?? 12,
@@ -246,6 +415,34 @@ function StudentOnboardingContent() {
       return null
     }
 
+    const rawNationality =
+      form.nationality_choice === '__custom__'
+        ? form.nationality_custom
+        : form.nationality_choice
+    const normalizedNationality = rawNationality
+      ? normalizeBackgroundValue(rawNationality, 60)
+      : null
+    if (rawNationality.trim() && !normalizedNationality) {
+      setErrorText('Enter a valid nationality using letters and spaces (max 60 characters).')
+      return null
+    }
+    if (requireComplete && !normalizedNationality) {
+      setErrorText('Select your nationality (or Prefer not to say) before matching.')
+      return null
+    }
+    if (requireComplete && !form.race) {
+      setErrorText('Select your race or choose Prefer not to say before matching.')
+      return null
+    }
+    if (requireComplete && form.languages.length === 0) {
+      setErrorText('Select at least 1 spoken language on Step 2 before matching.')
+      return null
+    }
+    if (requireComplete && form.hobbies.length === 0) {
+      setErrorText('Select at least 1 hobby or interest on Step 2 before matching.')
+      return null
+    }
+
     const commuteResult = parseCommuteMaxMinutes(form.commute_max_minutes)
     if ('error' in commuteResult) {
       setErrorText(commuteResult.error)
@@ -253,7 +450,11 @@ function StudentOnboardingContent() {
     }
 
     const nextPrefs = mergeStudentPrefsGender(profile?.prefs, {
-      ...(form.gender ? { gender: form.gender } : {}),
+      gender: form.gender || null,
+      nationality: normalizedNationality || null,
+      race: form.race || null,
+      languages: form.languages,
+      hobbies: form.hobbies,
       roommate_gender: form.roommate_gender,
       room_type: form.room_type || null,
       commute_max_minutes: commuteResult.minutes,
@@ -472,6 +673,71 @@ function StudentOnboardingContent() {
                     <option value="">Prefer not to say</option>
                     <option value="female">Female</option>
                     <option value="male">Male</option>
+                  </select>
+                </div>
+
+                <div className="space-y-xs">
+                  <label htmlFor="ob-nationality" className="text-label-md text-on-surface">
+                    Nationality
+                  </label>
+                  <select
+                    id="ob-nationality"
+                    value={form.nationality_choice}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        nationality_choice: e.target.value,
+                        nationality_custom:
+                          e.target.value === '__custom__' ? prev.nationality_custom : '',
+                      }))
+                    }
+                    className="flex h-11 w-full rounded-md border border-outline bg-surface-elevated px-md text-body-md text-on-surface"
+                  >
+                    <option value="">Select nationality...</option>
+                    {NATIONALITY_PRESETS.map((nat) => (
+                      <option key={nat} value={nat}>
+                        {nat}
+                      </option>
+                    ))}
+                    <option value="__custom__">Other (type nationality)</option>
+                    <option value={PREFER_NOT_TO_SAY}>Prefer not to say</option>
+                  </select>
+                  {form.nationality_choice === '__custom__' && (
+                    <Input
+                      id="ob-nationality-custom"
+                      maxLength={60}
+                      placeholder="e.g., Thai"
+                      value={form.nationality_custom}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, nationality_custom: e.target.value }))
+                      }
+                      onBlur={() => {
+                        const normalized = normalizeBackgroundValue(form.nationality_custom, 60)
+                        if (normalized && normalized !== PREFER_NOT_TO_SAY) {
+                          setForm((prev) => ({ ...prev, nationality_custom: normalized }))
+                        }
+                      }}
+                      className="mt-xs"
+                    />
+                  )}
+                </div>
+
+                <div className="space-y-xs">
+                  <label htmlFor="ob-race" className="text-label-md text-on-surface">
+                    Race / ethnicity
+                  </label>
+                  <select
+                    id="ob-race"
+                    value={form.race}
+                    onChange={(e) => setForm((prev) => ({ ...prev, race: e.target.value }))}
+                    className="flex h-11 w-full rounded-md border border-outline bg-surface-elevated px-md text-body-md text-on-surface"
+                  >
+                    <option value="">Select option...</option>
+                    {RACE_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -712,6 +978,26 @@ function StudentOnboardingContent() {
                 </div>
               </div>
 
+              <TagChipSelector
+                id="ob-languages"
+                label="Spoken languages"
+                presets={LANGUAGE_PRESETS}
+                selected={form.languages}
+                maxItems={8}
+                placeholder="Type another language (e.g., French) and press Add"
+                onChange={(next) => setForm((prev) => ({ ...prev, languages: next }))}
+              />
+
+              <TagChipSelector
+                id="ob-hobbies"
+                label="Hobbies & interests"
+                presets={HOBBY_PRESETS}
+                selected={form.hobbies}
+                maxItems={10}
+                placeholder="Type another hobby (e.g., Board Games) and press Add"
+                onChange={(next) => setForm((prev) => ({ ...prev, hobbies: next }))}
+              />
+
               <div className="space-y-sm">
                 <span className="text-label-md text-on-surface">Preferred amenities</span>
                 <div className="flex flex-wrap gap-sm">
@@ -843,6 +1129,21 @@ function StudentOnboardingContent() {
                   </p>
                   <p className="text-body-md text-on-surface-variant">
                     Amenities: {form.amenities.map(formatAmenityLabel).filter(Boolean).join(', ') || 'None selected'}
+                  </p>
+                  <p className="text-body-md text-on-surface-variant">
+                    Nationality:{' '}
+                    {formatProfileChoiceLabel(
+                      form.nationality_choice === '__custom__'
+                        ? form.nationality_custom
+                        : form.nationality_choice
+                    )}{' '}
+                    · Race: {formatProfileChoiceLabel(form.race)}
+                  </p>
+                  <p className="text-body-md text-on-surface-variant">
+                    Languages: {form.languages.join(', ') || 'None selected'}
+                  </p>
+                  <p className="text-body-md text-on-surface-variant">
+                    Hobbies: {form.hobbies.join(', ') || 'None selected'}
                   </p>
                 </div>
               </div>

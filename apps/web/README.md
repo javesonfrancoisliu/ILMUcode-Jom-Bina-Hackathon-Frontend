@@ -102,7 +102,7 @@ See `tailwind.config.ts` for the full token system.
 - `/discover` - Browse and filter live rooms (`GET /api/v1/units`)
 - `/units/[id]` - Room detail, direct `ContactRevealSheet` for students, and duplicate-safe student inquiry panel (`GET /api/v1/units/{id}`, `GET/POST /api/v1/units/{id}/contact-request`, `GET/POST /api/v1/inquiries`)
 - `/onboarding` - Initial sign-up role chooser (auto-redirects once `role_locked`, `POST /api/v1/me/role` -> `/onboarding/student` or `/agent/profile`)
-- `/onboarding/student` - 3-step profile onboarding (`GET/PUT /api/v1/me/profile`, nullable `full_name`, phone, own gender, partial draft saving, searchable `/api/v1/universities` picker, today+ move-in date & `commute_max_minutes` validation)
+- `/onboarding/student` - 3-step profile onboarding (`GET/PUT /api/v1/me/profile`, nullable `full_name`, phone, own gender, nationality, race with `Prefer not to say`, capitalized preset + custom languages/hobbies chips, partial draft saving, searchable `/api/v1/universities` picker, today+ move-in date & `commute_max_minutes` validation)
 - `/match` - AI-powered Match Studio with automatic Postgres cache resume/invalidation and 1.5s polling and follow-up chat
 - `/match/[bundleId]` - Bundle detail and no-store agent contact reveal
 - `/inbox` - Student inquiries, reply thread & received quotes inbox (`GET /api/v1/inquiries`, `POST /api/v1/inquiries/{id}/messages`)

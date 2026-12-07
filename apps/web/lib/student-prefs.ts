@@ -110,3 +110,150 @@ export function isValidFutureOrTodayMoveInDate(
   }
   return raw >= todayIso
 }
+
+export const PREFER_NOT_TO_SAY = 'prefer_not_to_say'
+
+export const NATIONALITY_PRESETS = [
+  'Malaysian',
+  'Indonesian',
+  'Singaporean',
+  'Chinese',
+  'Indian',
+  'Bangladeshi',
+  'Pakistani',
+  'Nigerian',
+  'Korean',
+  'Japanese',
+] as const
+
+export const RACE_OPTIONS = [
+  { value: 'Malay', label: 'Malay' },
+  { value: 'Chinese', label: 'Chinese' },
+  { value: 'Indian', label: 'Indian' },
+  { value: 'Bumiputera', label: 'Bumiputera (Sabah/Sarawak)' },
+  { value: 'Other', label: 'Mixed / Other' },
+  { value: PREFER_NOT_TO_SAY, label: 'Prefer not to say' },
+] as const
+
+export const LANGUAGE_PRESETS = [
+  'English',
+  'Bahasa Melayu',
+  'Mandarin',
+  'Tamil',
+  'Cantonese',
+  'Indonesian',
+  'Arabic',
+  'Hindi',
+  'Japanese',
+  'Korean',
+] as const
+
+export const HOBBY_PRESETS = [
+  'Badminton',
+  'Gym & Fitness',
+  'Gaming',
+  'Cooking',
+  'Reading',
+  'Music',
+  'Movies',
+  'Photography',
+  'Study Groups',
+  'Cafe Hopping',
+] as const
+
+const SAFE_TAG_REGEX = /^[A-Za-z0-9][A-Za-z0-9 &/'-]*$/
+
+function capitalizeWordToken(word: string): string {
+  if (word === '&') {
+    return '&'
+  }
+  let out = ''
+  let part = ''
+  for (const ch of word) {
+    if (ch === '-' || ch === '/' || ch === "'") {
+      if (part) {
+        out += part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()
+        part = ''
+      }
+      out += ch
+    } else {
+      part += ch
+    }
+  }
+  if (part) {
+    out += part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()
+  }
+  return out
+}
+
+export function normalizeCapitalizedTag(raw: string, maxLength = 32): string | null {
+  const collapsed = raw.trim().replace(/\s+/g, ' ')
+  if (!collapsed || collapsed.length > maxLength || !SAFE_TAG_REGEX.test(collapsed)) {
+    return null
+  }
+  return collapsed.split(' ').map(capitalizeWordToken).join(' ')
+}
+
+export function normalizeBackgroundValue(raw: string, maxLength = 60): string | null {
+  const collapsed = raw.trim().replace(/\s+/g, ' ')
+  if (!collapsed) {
+    return null
+  }
+  const lowered = collapsed.toLowerCase()
+  if (lowered === PREFER_NOT_TO_SAY || lowered === 'prefer not to say') {
+    return PREFER_NOT_TO_SAY
+  }
+  return normalizeCapitalizedTag(collapsed, maxLength)
+}
+
+export function normalizeCapitalizedTagList(items: unknown, maxItems = 10): string[] {
+  if (!Array.isArray(items)) {
+    return []
+  }
+  const result: string[] = []
+  const seen = new Set<string>()
+  for (const item of items) {
+    if (typeof item !== 'string') {
+      continue
+    }
+    const normalized = normalizeCapitalizedTag(item)
+    if (!normalized) {
+      continue
+    }
+    const key = normalized.toLowerCase()
+    if (seen.has(key)) {
+      continue
+    }
+    seen.add(key)
+    result.push(normalized)
+    if (result.length >= maxItems) {
+      break
+    }
+  }
+  return result
+}
+
+export function toggleCapitalizedTag(list: string[], rawTag: string, maxItems = 10): string[] {
+  const normalized = normalizeCapitalizedTag(rawTag)
+  if (!normalized) {
+    return list
+  }
+  const exists = list.some((item) => item.toLowerCase() === normalized.toLowerCase())
+  if (exists) {
+    return list.filter((item) => item.toLowerCase() !== normalized.toLowerCase())
+  }
+  if (list.length >= maxItems) {
+    return list
+  }
+  return [...list, normalized]
+}
+
+export function formatProfileChoiceLabel(value: string | null | undefined): string {
+  if (!value || !value.trim()) {
+    return 'Not set'
+  }
+  if (value.trim().toLowerCase() === PREFER_NOT_TO_SAY) {
+    return 'Prefer not to say'
+  }
+  return value.trim()
+}
