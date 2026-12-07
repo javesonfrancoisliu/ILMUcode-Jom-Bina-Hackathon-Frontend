@@ -21,18 +21,13 @@ import { Textarea } from '@/components/ui/textarea'
 import { ApiError, api } from '@/lib/api'
 import { qk } from '@/lib/queries'
 import {
+  GENDER_POLICY_LABELS,
   InquiryCreateSchema,
   PublicUnitSummarySchema,
   type InquiryOut,
   type PublicUnitSummary,
 } from '@/lib/schemas'
 import { formatMoney } from '@/lib/utils'
-
-const POLICY_LABEL: Record<PublicUnitSummary['gender_policy'], string> = {
-  any: 'Any gender',
-  female_only: 'Female only',
-  male_only: 'Male only',
-}
 
 export default function UnitDetailPage() {
   const params = useParams<{ id: string }>()
@@ -181,7 +176,7 @@ export default function UnitDetailPage() {
             <div className="flex flex-wrap items-start justify-between gap-lg">
               <div className="space-y-xs">
                 <div className="flex flex-wrap gap-xs">
-                  <Badge variant="secondary">{POLICY_LABEL[unit.gender_policy]}</Badge>
+                  <Badge variant="secondary">{GENDER_POLICY_LABELS[unit.gender_policy]}</Badge>
                   {unit.room_type && (
                     <Badge variant="outline" className="capitalize">
                       {unit.room_type} room

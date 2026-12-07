@@ -29,6 +29,8 @@ import {
   AgentDashboardOutSchema,
   AgentInquiriesPageSchema,
   AgentUnitsPageSchema,
+  GENDER_POLICY_LABELS,
+  type GenderPolicy,
   PhotoCreateSchema,
   PhotoOutSchema,
   PublishUnitOutSchema,
@@ -60,7 +62,7 @@ export default function ListingsPage() {
   const [editDepositMonths, setEditDepositMonths] = useState('2')
   const [editAvailableFrom, setEditAvailableFrom] = useState('')
   const [editMinLeaseMonths, setEditMinLeaseMonths] = useState('12')
-  const [editGenderPolicy, setEditGenderPolicy] = useState<'any' | 'female_only' | 'male_only'>('any')
+  const [editGenderPolicy, setEditGenderPolicy] = useState<GenderPolicy>('any')
   const [editRoomType, setEditRoomType] = useState('')
   const [editPhotos, setEditPhotos] = useState<string[]>([])
 
@@ -380,14 +382,16 @@ export default function ListingsPage() {
                 <Select
                   id="edit-gender"
                   value={editGenderPolicy}
-                  onChange={(e) =>
-                    setEditGenderPolicy(e.target.value as 'any' | 'female_only' | 'male_only')
-                  }
+                  onChange={(e) => setEditGenderPolicy(e.target.value as GenderPolicy)}
                   className="mt-1"
                 >
-                  <option value="any">Any</option>
-                  <option value="female_only">Female Only</option>
-                  <option value="male_only">Male Only</option>
+                  {(Object.entries(GENDER_POLICY_LABELS) as [GenderPolicy, string][]).map(
+                    ([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    )
+                  )}
                 </Select>
               </div>
               <div>

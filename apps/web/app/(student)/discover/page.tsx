@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { UnitCard } from '@/components/listing/UnitCard'
 import { ApiError, api } from '@/lib/api'
 import { qk } from '@/lib/queries'
-import { PublicUnitsPageSchema, type PublicUnitsPage } from '@/lib/schemas'
+import { GENDER_POLICY_LABELS, PublicUnitsPageSchema, type PublicUnitsPage } from '@/lib/schemas'
 
 const CAMPUS_AREAS = ['Bandar Sunway', 'Subang Jaya', 'Bangsar South', 'Bangi']
 
@@ -147,9 +147,11 @@ export default function DiscoverPage() {
               className="flex h-10 w-full rounded-md border border-outline bg-surface-elevated px-md py-sm text-body-md text-on-surface"
             >
               <option value="">All policies</option>
-              <option value="any">Any gender</option>
-              <option value="female_only">Female only</option>
-              <option value="male_only">Male only</option>
+              {(Object.entries(GENDER_POLICY_LABELS) as [string, string][]).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
             </select>
           </div>
 

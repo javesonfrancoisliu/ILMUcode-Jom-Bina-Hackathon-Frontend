@@ -14,6 +14,8 @@ import {
   ChatRequestSchema,
   ContactCardSchema,
   ContactRequestOutSchema,
+  GENDER_POLICY_LABELS,
+  GenderPolicySchema,
   InquiryCreateSchema,
   MatchRunAcceptedSchema,
   MeOutSchema,
@@ -37,6 +39,13 @@ test('PublicStatsSchema and MeOutSchema parse backend payloads', () => {
     status: 'active',
   })
   assert.equal(me.role, 'student')
+  const deletedMe = MeOutSchema.parse({
+    id: '01950000-0000-7000-8000-000000000002',
+    role: 'student',
+    email: 'deleted@student.demo',
+    status: 'deleted',
+  })
+  assert.equal(deletedMe.status, 'deleted')
 })
 
 test('PublicUnitSummarySchema parses public unit without contact fields', () => {
@@ -48,7 +57,7 @@ test('PublicUnitSummarySchema parses public unit without contact fields', () => 
     deposit_months: 2,
     available_from: '2026-12-15',
     min_lease_months: 12,
-    gender_policy: 'female_only',
+    gender_policy: 'female',
     room_type: 'master',
     status: 'published',
     amenities: ['wifi', 'aircon'],
@@ -68,6 +77,9 @@ test('PublicUnitSummarySchema parses public unit without contact fields', () => 
   assert.equal('phone' in unit.agent, false)
   assert.equal('whatsapp' in unit.agent, false)
   assert.equal('email' in unit.agent, false)
+  assert.equal(GenderPolicySchema.parse('male'), 'male')
+  assert.equal(GENDER_POLICY_LABELS.female, 'Female only')
+  assert.throws(() => GenderPolicySchema.parse('female_only'))
 })
 
 test('StudentProfileUpdateSchema enforces budget_min <= budget_max and InquiryCreateSchema validates unit_id', () => {
