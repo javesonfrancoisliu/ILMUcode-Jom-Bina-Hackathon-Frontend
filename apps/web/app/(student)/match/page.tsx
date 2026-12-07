@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { AlertCircle, Info, RefreshCw, Sparkles } from 'lucide-react'
+import { RoleGate } from '@/components/auth/RoleGate'
 import { Button } from '@/components/ui/button'
 import { AgentTrace } from '@/components/match/AgentTrace'
 import { BundleCard } from '@/components/match/BundleCard'
@@ -302,12 +303,14 @@ function MatchStudioContent() {
 
 export default function MatchStudioPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="bg-surface-elevated border border-outline rounded-xl p-3xl animate-pulse h-64" />
-      }
-    >
-      <MatchStudioContent />
-    </Suspense>
+    <RoleGate allowedRole="student">
+      <Suspense
+        fallback={
+          <div className="bg-surface-elevated border border-outline rounded-xl p-3xl animate-pulse h-64" />
+        }
+      >
+        <MatchStudioContent />
+      </Suspense>
+    </RoleGate>
   )
 }

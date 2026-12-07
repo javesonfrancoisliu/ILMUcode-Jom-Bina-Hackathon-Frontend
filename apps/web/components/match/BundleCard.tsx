@@ -67,7 +67,7 @@ export function BundleCard({
         <div className="p-xl space-y-md">
           <div className="flex items-baseline justify-between gap-sm">
             <h3 className="text-title-lg text-on-surface line-clamp-1">
-              {unit?.title || `Room ${bundle.unit_id.slice(0, 8)}`}
+              {unit?.title || 'Matched student room'}
             </h3>
             {unit && (
               <span className="text-stat-md text-on-surface tabular-nums shrink-0">

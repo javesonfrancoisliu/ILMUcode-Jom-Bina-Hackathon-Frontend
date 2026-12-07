@@ -17,7 +17,6 @@ interface LocalMessage {
   id: string
   role: 'user' | 'assistant'
   content: string
-  citations?: string[]
   suggestions?: string[]
 }
 
@@ -59,7 +58,6 @@ export function MatchChatPanel({ runId }: { runId: string }) {
           id: `a-${Date.now() + 1}`,
           role: 'assistant',
           content: reply.reply,
-          citations: reply.citations,
           suggestions: reply.suggestions,
         },
       ])
@@ -120,11 +118,6 @@ export function MatchChatPanel({ runId }: { runId: string }) {
               }`}
             >
               <p className="text-body-md whitespace-pre-wrap">{msg.content}</p>
-              {msg.citations && msg.citations.length > 0 && (
-                <p className="text-label-sm text-on-surface-variant mt-xs">
-                  Referenced IDs: {msg.citations.join(', ')}
-                </p>
-              )}
             </div>
           ))}
         </div>
