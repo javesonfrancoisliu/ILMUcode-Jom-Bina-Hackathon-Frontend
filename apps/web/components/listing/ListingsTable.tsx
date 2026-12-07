@@ -71,8 +71,8 @@ export function ListingsTable({
         <TableBody>
           {Array.from({ length: 3 }).map((_, i) => (
             <TableRow key={i} className="animate-pulse">
-              {['w-36', 'w-20', 'w-20', 'w-16', 'w-8', 'w-4'].map((w) => (
-                <TableCell key={w}>
+              {['w-36', 'w-20', 'w-20', 'w-16', 'w-8', 'w-4'].map((w, colIdx) => (
+                <TableCell key={`${i}-${colIdx}`}>
                   <div className={cn('h-4 rounded bg-surface-variant', w)} />
                 </TableCell>
               ))}

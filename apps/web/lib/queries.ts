@@ -7,6 +7,10 @@ export const qk = {
     list: () => ['universities', 'list'] as const,
   },
 
+  geocode: {
+    search: (query: string) => ['geocode', 'search', query] as const,
+  },
+
   auth: {
     me: () => ['auth', 'me'] as const,
   },
