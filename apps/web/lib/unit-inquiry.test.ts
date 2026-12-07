@@ -41,6 +41,7 @@ test('resolveInquiryPanelState returns active inquiry instead of re-opening form
     status: 'open' as const,
     created_at: '2026-12-07T09:00:00Z',
     quote: null,
+    messages: [],
   }
 
   const fromExisting = resolveInquiryPanelState({
@@ -77,6 +78,7 @@ test('findActiveUnitInquiry ignores closed inquiries and matches open or quoted 
       status: 'closed',
       created_at: '2026-12-06T09:00:00Z',
       quote: null,
+      messages: [],
     },
     {
       inquiry_id: 'inq_open',
@@ -91,6 +93,7 @@ test('findActiveUnitInquiry ignores closed inquiries and matches open or quoted 
       status: 'quoted',
       created_at: '2026-12-07T09:00:00Z',
       quote: null,
+      messages: [],
     },
   ])
   assert.equal(found?.inquiry_id, 'inq_open')

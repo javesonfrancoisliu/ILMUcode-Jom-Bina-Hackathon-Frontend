@@ -137,7 +137,7 @@ function MatchStudioContent() {
       )}
 
       {!runId && (
-        <section className="bg-surface-elevated border border-outline rounded-xl p-2xl sm:p-3xl shadow-card space-y-xl max-w-2xl">
+        <section className="bg-surface-elevated border border-outline rounded-xl p-2xl sm:p-3xl shadow-card space-y-xl max-w-2xl mx-auto">
           <div className="space-y-xs">
             <h2 className="font-display text-headline-lg text-on-surface">
               Ready to compose your three bundles
@@ -204,7 +204,7 @@ function MatchStudioContent() {
       )}
 
       {run && run.status === 'needs_input' && (
-        <section className="bg-warning-container text-on-warning-container border border-warning-accent rounded-xl p-2xl space-y-md max-w-2xl">
+        <section className="bg-warning-container text-on-warning-container border border-warning-accent rounded-xl p-2xl space-y-md max-w-2xl mx-auto">
           <div className="flex items-start gap-sm">
             <Info className="w-5 h-5 shrink-0 mt-0.5" />
             <div>
@@ -229,7 +229,7 @@ function MatchStudioContent() {
       )}
 
       {run && run.status === 'no_match' && (
-        <section className="bg-surface-elevated border border-outline rounded-xl p-3xl space-y-md max-w-2xl">
+        <section className="bg-surface-elevated border border-outline rounded-xl p-3xl space-y-md max-w-2xl mx-auto">
           <h2 className="font-display text-headline-lg text-on-surface">
             No eligible rooms matched those filters
           </h2>
@@ -254,7 +254,7 @@ function MatchStudioContent() {
       )}
 
       {run && run.status === 'failed' && (
-        <section className="bg-error-container text-on-error-container border border-error/30 rounded-xl p-2xl space-y-md max-w-2xl" role="alert">
+        <section className="bg-error-container text-on-error-container border border-error/30 rounded-xl p-2xl space-y-md max-w-2xl mx-auto" role="alert">
           <h2 className="text-title-lg">Match run failed</h2>
           <p className="text-body-md">{run.error || 'An unexpected error interrupted matching.'}</p>
           <Button

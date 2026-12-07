@@ -57,7 +57,7 @@ export function InquiryList({
       {inquiries.map((inquiry) => (
         <Card
           key={inquiry.id}
-          className={`cursor-pointer transition-all hover:shadow-md ${
+          className={`cursor-pointer overflow-hidden transition-all hover:shadow-md ${
             selectedId === inquiry.id ? 'ring-2 ring-primary' : ''
           }`}
           onClick={() => onSelect?.(inquiry)}
@@ -65,12 +65,19 @@ export function InquiryList({
           <CardContent className="p-4">
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-semibold text-on-surface">{inquiry.student_name}</h3>
-                  <p className="text-sm text-on-surface-variant">{inquiry.unit_name}</p>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-semibold text-on-surface truncate">
+                    {inquiry.student_name}
+                  </h3>
+                  <p className="text-sm text-on-surface-variant truncate">
+                    {inquiry.unit_name}
+                  </p>
                 </div>
                 {inquiry.status && (
-                  <Badge variant={inquiry.status === 'new' ? 'default' : 'secondary'}>
+                  <Badge
+                    variant={inquiry.status === 'new' ? 'default' : 'secondary'}
+                    className="shrink-0"
+                  >
                     {inquiry.quote_status ? `quote ${inquiry.quote_status}` : inquiry.status}
                   </Badge>
                 )}

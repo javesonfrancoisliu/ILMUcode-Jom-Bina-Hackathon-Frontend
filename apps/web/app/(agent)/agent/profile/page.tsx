@@ -130,7 +130,7 @@ export default function AgentProfilePage() {
   }
 
   return (
-    <div className="max-w-2xl space-y-8">
+    <div className="max-w-2xl mx-auto space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-headline-lg text-on-surface">Agent Profile</h1>

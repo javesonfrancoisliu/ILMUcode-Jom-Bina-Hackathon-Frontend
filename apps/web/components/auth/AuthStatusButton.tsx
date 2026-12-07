@@ -134,7 +134,15 @@ function SignedInProfileMenu() {
 
         <DropdownMenuItem
           className="rounded-lg px-md py-sm gap-sm"
-          onSelect={() => openUserProfile()}
+          onSelect={() =>
+            openUserProfile({
+              appearance: {
+                elements: {
+                  navbarButton__apiKeys: { display: 'none' },
+                },
+              },
+            })
+          }
         >
           <Settings className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
           <span>Account settings</span>

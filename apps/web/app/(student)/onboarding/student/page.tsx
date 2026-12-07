@@ -56,6 +56,7 @@ const SLEEP_LABELS: Record<StudentSleepSchedule, string> = {
 }
 
 interface FormState {
+  full_name: string
   university: string
   move_in_date: string
   lease_months: number
@@ -74,6 +75,7 @@ interface FormState {
 }
 
 const DEFAULT_FORM: FormState = {
+  full_name: '',
   university: '',
   move_in_date: '',
   lease_months: 12,
@@ -111,6 +113,7 @@ function fromProfile(profile: StudentProfileOut): FormState {
       : DEFAULT_FORM.cleanliness
 
   return {
+    full_name: profile.full_name || '',
     university: profile.university || DEFAULT_FORM.university,
     move_in_date: profile.move_in_date || '',
     lease_months: profile.lease_months ?? 12,
@@ -203,6 +206,7 @@ function StudentOnboardingContent() {
     }
     const commuteMins = Number(form.commute_max_minutes)
     const candidate: StudentProfileUpdate = {
+      ...(form.full_name.trim() ? { full_name: form.full_name.trim() } : {}),
       university: form.university.trim(),
       budget_min: Math.round(budgetResult.minRm * 100),
       budget_max: Math.round(budgetResult.maxRm * 100),
@@ -369,6 +373,19 @@ function StudentOnboardingContent() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-xl">
+                <div className="space-y-xs md:col-span-2">
+                  <label htmlFor="ob-fullname" className="text-label-md text-on-surface">
+                    Full name (shown to agents)
+                  </label>
+                  <Input
+                    id="ob-fullname"
+                    maxLength={120}
+                    placeholder="e.g., Aina Rahman"
+                    value={form.full_name}
+                    onChange={(e) => setForm((prev) => ({ ...prev, full_name: e.target.value }))}
+                  />
+                </div>
+
                 <div className="space-y-xs">
                   <label htmlFor="ob-uni" className="text-label-md text-on-surface">
                     University

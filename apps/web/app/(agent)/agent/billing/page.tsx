@@ -28,7 +28,7 @@ export default function BillingPage() {
   const quota = quotaQuery.data
 
   return (
-    <div className="max-w-2xl space-y-8">
+    <div className="max-w-2xl mx-auto space-y-8">
       <div>
         <h1 className="font-display text-headline-lg text-on-surface">Billing & Plans</h1>
         <p className="text-on-surface-variant mt-2">

@@ -3,9 +3,11 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Send } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Textarea } from '@/components/ui/textarea'
 import { InquiryList, type Inquiry } from '@/components/agent/InquiryList'
 import { QuoteSheet, type QuoteFormData } from '@/components/agent/QuoteSheet'
 import { QuotaMeter } from '@/components/listing/QuotaMeter'
@@ -15,16 +17,18 @@ import { qk } from '@/lib/queries'
 import {
   AgentInquiriesPageSchema,
   AgentQuotaOutSchema,
+  InquiryMessageCreateSchema,
+  InquiryMessageOutSchema,
   QuoteCreateSchema,
   QuoteOutSchema,
   type AgentInquiryOut,
 } from '@/lib/schemas'
-import { formatMoney } from '@/lib/utils'
+import { formatMoney, formatRelativeTime } from '@/lib/utils'
 
 function toInquiryCard(item: AgentInquiryOut): Inquiry {
   return {
     id: item.inquiry_id,
-    student_name: item.student_name || item.student_id,
+    student_name: item.student_name || 'RentAja Student',
     student_university: item.student_university,
     unit_name: item.unit_title || item.unit_id,
     message: item.message || `${item.intent} inquiry`,
@@ -40,6 +44,8 @@ export default function InquiriesPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [showQuoteSheet, setShowQuoteSheet] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [replyDraft, setReplyDraft] = useState('')
+  const [replyError, setReplyError] = useState<string | null>(null)
 
   const inquiriesQuery = useQuery({
     queryKey: qk.agent.inquiries(),
@@ -84,6 +90,29 @@ export default function InquiriesPage() {
     },
   })
 
+  const replyMutation = useMutation({
+    mutationFn: async ({ inquiryId, body }: { inquiryId: string; body: string }) => {
+      const validated = InquiryMessageCreateSchema.parse({ body })
+      const data = await api<unknown>(`/inquiries/${encodeURIComponent(inquiryId)}/messages`, {
+        method: 'POST',
+        body: JSON.stringify(validated),
+      })
+      return InquiryMessageOutSchema.parse(data)
+    },
+    onMutate: () => {
+      setReplyError(null)
+    },
+    onSuccess: () => {
+      setReplyDraft('')
+      setNotice('Reply sent to student.')
+      void queryClient.invalidateQueries({ queryKey: qk.agent.inquiries() })
+      void queryClient.invalidateQueries({ queryKey: qk.student.inquiries() })
+    },
+    onError: (err) => {
+      setReplyError(formatApiErrorMessage(err))
+    },
+  })
+
   const openCount = rawInquiries.filter((item) => item.status === 'open').length
   const quota = quotaQuery.data
 
@@ -116,6 +145,8 @@ export default function InquiriesPage() {
             onSelect={(item) => {
               setSelectedId(item.id)
               setNotice(null)
+              setReplyError(null)
+              setReplyDraft('')
             }}
           />
         </div>
@@ -144,7 +175,7 @@ export default function InquiriesPage() {
                   <div>
                     <p className="text-sm text-on-surface-variant">From</p>
                     <p className="text-base font-medium text-on-surface">
-                      {selectedRaw.student_name || selectedRaw.student_id}
+                      {selectedRaw.student_name || 'RentAja Student'}
                       {selectedRaw.student_university
                         ? ` · ${selectedRaw.student_university}`
                         : ''}
@@ -159,6 +190,80 @@ export default function InquiriesPage() {
                     <p className="text-base text-on-surface mt-1">
                       {selectedRaw.message || 'No additional message.'}
                     </p>
+                  </div>
+
+                  <div className="pt-4 border-t border-outline space-y-3">
+                    <p className="text-sm font-medium text-on-surface">Conversation</p>
+                    {selectedRaw.messages.length === 0 ? (
+                      <p className="text-sm text-on-surface-variant">
+                        No replies yet. Send a quick message below (free, no quote credit spent).
+                      </p>
+                    ) : (
+                      <ul className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                        {selectedRaw.messages.map((msg) => (
+                          <li
+                            key={msg.message_id}
+                            className={`rounded-lg border p-3 text-sm ${
+                              msg.sender_role === 'agent'
+                                ? 'bg-mint/30 border-primary/30'
+                                : 'bg-surface border-outline'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 text-xs text-on-surface-variant">
+                              <span className="font-medium text-on-surface">
+                                {msg.sender_role === 'agent' ? 'You' : msg.sender_name}
+                              </span>
+                              <span>{formatRelativeTime(msg.created_at)}</span>
+                            </div>
+                            <p className="text-on-surface mt-1 whitespace-pre-wrap">{msg.body}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        if (!selectedRaw) return
+                        replyMutation.mutate({
+                          inquiryId: selectedRaw.inquiry_id,
+                          body: replyDraft,
+                        })
+                      }}
+                      className="space-y-2"
+                    >
+                      <Textarea
+                        rows={2}
+                        maxLength={1000}
+                        disabled={selectedRaw.status === 'closed' || replyMutation.isPending}
+                        value={replyDraft}
+                        onChange={(e) => setReplyDraft(e.target.value)}
+                        placeholder={
+                          selectedRaw.status === 'closed'
+                            ? 'Inquiry is closed.'
+                            : 'Reply to student about viewing times or room questions...'
+                        }
+                      />
+                      {replyError && (
+                        <p role="alert" className="text-xs text-error">
+                          {replyError}
+                        </p>
+                      )}
+                      <div className="flex justify-end">
+                        <Button
+                          type="submit"
+                          variant="outline"
+                          size="sm"
+                          isLoading={replyMutation.isPending}
+                          disabled={
+                            selectedRaw.status === 'closed' || !replyDraft.trim()
+                          }
+                        >
+                          <Send className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                          Send Reply
+                        </Button>
+                      </div>
+                    </form>
                   </div>
                 </CardContent>
               </Card>
@@ -204,7 +309,7 @@ export default function InquiriesPage() {
             ? {
                 id: selectedRaw.inquiry_id,
                 unit_name: selectedRaw.unit_title || selectedRaw.unit_id,
-                student_name: selectedRaw.student_name || selectedRaw.student_id,
+                student_name: selectedRaw.student_name || 'RentAja Student',
                 default_rent_sen: selectedRaw.rent_sen,
               }
             : undefined

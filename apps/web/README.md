@@ -89,7 +89,7 @@ See `tailwind.config.ts` for the full token system.
 - `/agent/profile` - REN verification badge and contact preferences (`GET/PATCH /api/v1/me/agent-profile`)
 - `/agent/listings` - Listings table, edit/photo upload modal, and publish `402` quota modal (`GET /api/v1/agent/units`, `PATCH /api/v1/units/{id}`, `POST /api/v1/units/{id}/publish`)
 - `/agent/listings/new` - 3-step create listing wizard with OpenStreetMap/Photon search & GPS reverse lookup (`GET /api/v1/geocode/search`, `GET /api/v1/geocode/reverse`), campus coordinate+address presets (`GET /api/v1/universities`), Step 1/2 `PATCH` draft recovery, and Cloudinary unsigned uploader
-- `/agent/inquiries` - Inquiries & `QuoteSheet` (`GET /api/v1/agent/inquiries`, `POST /api/v1/inquiries/{id}/quotes`)
+- `/agent/inquiries` - Inquiries, reply thread & `QuoteSheet` (`GET /api/v1/agent/inquiries`, `POST /api/v1/inquiries/{id}/messages`, `POST /api/v1/inquiries/{id}/quotes`)
 - `/agent/contact-requests` - Contact inbox (`GET /api/v1/agent/contact-requests`, `POST /api/v1/agent/contact-requests/{id}/status`)
 - `/agent/billing` - Live plan allowance (`GET /api/v1/billing/plan`)
 
@@ -102,10 +102,10 @@ See `tailwind.config.ts` for the full token system.
 - `/discover` - Browse and filter live rooms (`GET /api/v1/units`)
 - `/units/[id]` - Room detail and duplicate-safe student inquiry panel (`GET /api/v1/units/{id}`, `GET/POST /api/v1/inquiries`)
 - `/onboarding` - Post-signup role chooser (`POST /api/v1/me/role` -> `/onboarding/student` or `/agent/profile`)
-- `/onboarding/student` - 3-step profile onboarding (`GET/PUT /api/v1/me/profile`, searchable `/api/v1/universities` picker, today+ move-in date validation)
+- `/onboarding/student` - 3-step profile onboarding (`GET/PUT /api/v1/me/profile`, student `full_name` display name, searchable `/api/v1/universities` picker, today+ move-in date validation)
 - `/match` - AI-powered Match Studio with 1.5s polling and follow-up chat
 - `/match/[bundleId]` - Bundle detail and no-store agent contact reveal
-- `/inbox` - Student inquiries & received quotes inbox (`GET /api/v1/inquiries`)
+- `/inbox` - Student inquiries, reply thread & received quotes inbox (`GET /api/v1/inquiries`, `POST /api/v1/inquiries/{id}/messages`)
 
 ## 🤝 Collaboration
 

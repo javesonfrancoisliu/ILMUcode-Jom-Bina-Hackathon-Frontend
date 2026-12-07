@@ -1,7 +1,8 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
   ArrowUpRight,
@@ -11,16 +12,20 @@ import {
   Inbox,
   MapPin,
   RefreshCw,
+  Send,
 } from 'lucide-react'
 import { RoleGate } from '@/components/auth/RoleGate'
 import { Badge, type BadgeProps } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Textarea } from '@/components/ui/textarea'
 import { formatApiErrorMessage } from '@/lib/agent-helpers'
 import { api } from '@/lib/api'
 import { formatAmenityLabel, formatStatusLabel } from '@/lib/labels'
 import { qk } from '@/lib/queries'
 import {
+  InquiryMessageCreateSchema,
+  InquiryMessageOutSchema,
   StudentInquiriesPageSchema,
   type StudentInquiryItem,
   type StudentQuoteOut,
@@ -63,10 +68,38 @@ function formatExpiryDate(value: string): string {
 }
 
 function StudentInboxContent() {
+  const queryClient = useQueryClient()
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({})
+  const [replyErrors, setReplyErrors] = useState<Record<string, string | null>>({})
+
   const inquiriesQuery = useQuery({
     queryKey: qk.student.inquiries(),
     queryFn: async () =>
       StudentInquiriesPageSchema.parse(await api<unknown>('/inquiries')),
+  })
+
+  const replyMutation = useMutation({
+    mutationFn: async ({ inquiryId, body }: { inquiryId: string; body: string }) => {
+      const validated = InquiryMessageCreateSchema.parse({ body })
+      const data = await api<unknown>(`/inquiries/${encodeURIComponent(inquiryId)}/messages`, {
+        method: 'POST',
+        body: JSON.stringify(validated),
+      })
+      return InquiryMessageOutSchema.parse(data)
+    },
+    onMutate: ({ inquiryId }) => {
+      setReplyErrors((prev) => ({ ...prev, [inquiryId]: null }))
+    },
+    onSuccess: (_reply, vars) => {
+      setReplyDrafts((prev) => ({ ...prev, [vars.inquiryId]: '' }))
+      void queryClient.invalidateQueries({ queryKey: qk.student.inquiries() })
+    },
+    onError: (err, vars) => {
+      setReplyErrors((prev) => ({
+        ...prev,
+        [vars.inquiryId]: formatApiErrorMessage(err),
+      }))
+    },
   })
 
   const inquiries = inquiriesQuery.data?.data ?? []
@@ -275,6 +308,83 @@ function StudentInboxContent() {
                       Waiting for agent quote response.
                     </p>
                   )}
+
+                  <div className="pt-md border-t border-outline-variant space-y-md">
+                    <p className="text-label-md text-on-surface">Replies</p>
+                    {item.messages.length === 0 ? (
+                      <p className="text-body-sm text-on-surface-variant">
+                        No replies yet.
+                      </p>
+                    ) : (
+                      <ul className="space-y-sm">
+                        {item.messages.map((msg) => (
+                          <li
+                            key={msg.message_id}
+                            className={`rounded-lg border p-md text-body-sm ${
+                              msg.sender_role === 'agent'
+                                ? 'bg-mint/25 border-outline'
+                                : 'bg-surface border-outline-variant'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-sm text-label-sm text-on-surface-variant">
+                              <span className="font-medium text-on-surface">
+                                {msg.sender_role === 'student' ? 'You' : msg.sender_name}
+                              </span>
+                              <span>{formatRelativeTime(msg.created_at)}</span>
+                            </div>
+                            <p className="text-on-surface mt-xs whitespace-pre-wrap">{msg.body}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {item.status !== 'closed' && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          replyMutation.mutate({
+                            inquiryId: item.inquiry_id,
+                            body: replyDrafts[item.inquiry_id] || '',
+                          })
+                        }}
+                        className="space-y-xs"
+                      >
+                        <Textarea
+                          rows={2}
+                          maxLength={1000}
+                          disabled={replyMutation.isPending}
+                          value={replyDrafts[item.inquiry_id] || ''}
+                          onChange={(e) =>
+                            setReplyDrafts((prev) => ({
+                              ...prev,
+                              [item.inquiry_id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Reply to agent..."
+                        />
+                        {replyErrors[item.inquiry_id] && (
+                          <p role="alert" className="text-body-sm text-error">
+                            {replyErrors[item.inquiry_id]}
+                          </p>
+                        )}
+                        <div className="flex justify-end">
+                          <Button
+                            type="submit"
+                            variant="outline"
+                            size="sm"
+                            isLoading={
+                              replyMutation.isPending &&
+                              replyMutation.variables?.inquiryId === item.inquiry_id
+                            }
+                            disabled={!(replyDrafts[item.inquiry_id] || '').trim()}
+                          >
+                            <Send className="w-3.5 h-3.5 mr-xs" aria-hidden="true" />
+                            Send reply
+                          </Button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             )

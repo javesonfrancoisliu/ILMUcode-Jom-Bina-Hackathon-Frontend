@@ -154,6 +154,7 @@ export type PublicUnitsPage = z.infer<typeof PublicUnitsPageSchema>
 
 export const StudentProfileUpdateSchema = z
   .object({
+    full_name: z.string().trim().min(1).max(120).nullable().optional(),
     university: z.string().max(120).nullable().optional(),
     budget_min: z.number().int().nonnegative().nullable().optional(),
     budget_max: z.number().int().nonnegative().nullable().optional(),
@@ -176,6 +177,7 @@ export type StudentProfileUpdate = z.infer<typeof StudentProfileUpdateSchema>
 
 export const StudentProfileOutSchema = z.object({
   user_id: z.string(),
+  full_name: z.string().nullable().optional(),
   university: z.string().nullable(),
   budget_min: z.number().int().nullable(),
   budget_max: z.number().int().nullable(),
@@ -476,6 +478,22 @@ export const PublishUnitOutSchema = z.object({
 
 export type PublishUnitOut = z.infer<typeof PublishUnitOutSchema>
 
+export const InquiryMessageOutSchema = z.object({
+  message_id: z.string(),
+  sender_role: z.enum(['student', 'agent']),
+  sender_name: z.string(),
+  body: z.string(),
+  created_at: z.string(),
+})
+
+export type InquiryMessageOut = z.infer<typeof InquiryMessageOutSchema>
+
+export const InquiryMessageCreateSchema = z.object({
+  body: z.string().trim().min(1, 'Enter a reply message').max(1000),
+})
+
+export type InquiryMessageCreate = z.infer<typeof InquiryMessageCreateSchema>
+
 export const AgentInquiryOutSchema = z.object({
   inquiry_id: z.string(),
   unit_id: z.string(),
@@ -490,6 +508,7 @@ export const AgentInquiryOutSchema = z.object({
   created_at: z.string(),
   quote_id: z.string().nullable().optional(),
   quote_status: z.enum(['sent', 'accepted', 'declined', 'expired']).nullable().optional(),
+  messages: z.array(InquiryMessageOutSchema).default([]),
 })
 
 export type AgentInquiryOut = z.infer<typeof AgentInquiryOutSchema>
@@ -646,6 +665,7 @@ export const StudentInquiryItemSchema = z.object({
   status: z.enum(['open', 'quoted', 'closed']),
   created_at: z.string(),
   quote: StudentQuoteOutSchema.nullable(),
+  messages: z.array(InquiryMessageOutSchema).default([]),
 })
 
 export type StudentInquiryItem = z.infer<typeof StudentInquiryItemSchema>
