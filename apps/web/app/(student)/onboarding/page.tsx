@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, ArrowRight, Building2, GraduationCap, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { ApiError, api } from '@/lib/api'
+import { api } from '@/lib/api'
 import { formatApiErrorMessage } from '@/lib/agent-helpers'
+import { isRoleSelectionDisabled, resolveRoleDestination } from '@/lib/auth'
 import { qk } from '@/lib/queries'
 import { MeOutSchema, RoleSelectSchema, type RoleSelect } from '@/lib/schemas'
 
@@ -15,7 +16,6 @@ const ROLE_OPTIONS: Array<{
   title: string
   description: string
   cta: string
-  nextPath: string
   icon: typeof GraduationCap
 }> = [
   {
@@ -23,7 +23,6 @@ const ROLE_OPTIONS: Array<{
     title: 'Student looking for a room',
     description: 'Set your campus, budget, and habits to get ranked room and roommate matches.',
     cta: 'Continue as student',
-    nextPath: '/onboarding/student',
     icon: GraduationCap,
   },
   {
@@ -31,7 +30,6 @@ const ROLE_OPTIONS: Array<{
     title: 'Property agent',
     description: 'Verify your REN number, publish room listings, and reply to student inquiries.',
     cta: 'Continue as agent',
-    nextPath: '/agent/profile',
     icon: Building2,
   },
 ]
@@ -56,13 +54,16 @@ export default function OnboardingRolePage() {
     },
     onSuccess: (updated) => {
       queryClient.setQueryData(qk.auth.me(), updated)
-      const target = updated.role === 'agent' ? '/agent/profile' : '/onboarding/student'
-      router.push(target)
+      router.push(resolveRoleDestination(updated.role))
     },
   })
 
-  const error = roleMutation.error || meQuery.error
-  const apiError = error instanceof ApiError ? error : null
+  const buttonsDisabled = isRoleSelectionDisabled({
+    isMePending: meQuery.isPending,
+    isMeError: meQuery.isError,
+    currentRole: meQuery.data?.role,
+    isSaving: roleMutation.isPending,
+  })
 
   return (
     <div className="max-w-3xl mx-auto space-y-2xl py-xl">
@@ -88,7 +89,7 @@ export default function OnboardingRolePage() {
             </div>
           </div>
           <Link
-            href="/admin"
+            href={resolveRoleDestination('admin')}
             className="inline-flex items-center justify-center gap-xs min-h-[44px] px-xl rounded-lg bg-primary text-on-primary text-label-lg shrink-0"
           >
             Open Admin Console
@@ -97,7 +98,25 @@ export default function OnboardingRolePage() {
         </div>
       )}
 
-      {error && (
+      {meQuery.error && (
+        <div
+          role="alert"
+          className="bg-error-container border border-error/30 rounded-xl p-xl flex flex-col sm:flex-row sm:items-center justify-between gap-md text-on-error-container"
+        >
+          <div className="flex items-start gap-md">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-xs">
+              <p className="text-title-md">Unable to load account</p>
+              <p className="text-body-sm">{formatApiErrorMessage(meQuery.error)}</p>
+            </div>
+          </div>
+          <Button variant="outline" onClick={() => void meQuery.refetch()}>
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {roleMutation.error && (
         <div
           role="alert"
           className="bg-error-container border border-error/30 rounded-xl p-xl flex items-start gap-md text-on-error-container"
@@ -105,46 +124,63 @@ export default function OnboardingRolePage() {
           <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-xs">
             <p className="text-title-md">Unable to save role</p>
-            <p className="text-body-sm">
-              {apiError ? formatApiErrorMessage(apiError) : 'Please check your connection and try again.'}
-            </p>
+            <p className="text-body-sm">{formatApiErrorMessage(roleMutation.error)}</p>
           </div>
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-2xl">
-        {ROLE_OPTIONS.map(({ role, title, description, cta, icon: Icon }) => {
-          const isCurrent = meQuery.data?.role === role
-          const isPending = roleMutation.isPending && roleMutation.variables === role
-          return (
+      {meQuery.isPending ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2xl" aria-busy="true">
+          {[1, 2].map((n) => (
             <div
-              key={role}
-              className={`bg-surface-elevated border rounded-xl p-2xl shadow-card flex flex-col justify-between gap-xl ${
-                isCurrent ? 'border-primary ring-1 ring-primary' : 'border-outline'
-              }`}
+              key={n}
+              className="bg-surface-elevated border border-outline rounded-xl p-2xl space-y-lg animate-pulse"
             >
-              <div className="space-y-md">
-                <div className="w-12 h-12 rounded-lg bg-mint flex items-center justify-center text-primary">
-                  <Icon className="w-6 h-6" aria-hidden="true" />
-                </div>
-                <div className="space-y-xs">
-                  <h2 className="text-title-lg text-on-surface">{title}</h2>
-                  <p className="text-body-md text-on-surface-variant">{description}</p>
-                </div>
+              <div className="w-12 h-12 rounded-lg bg-surface-variant" />
+              <div className="space-y-sm">
+                <div className="h-5 bg-surface-variant rounded w-3/4" />
+                <div className="h-4 bg-surface-variant rounded w-full" />
+                <div className="h-4 bg-surface-variant rounded w-5/6" />
               </div>
-              <Button
-                type="button"
-                disabled={roleMutation.isPending || meQuery.data?.role === 'admin'}
-                onClick={() => roleMutation.mutate(role)}
-                className="w-full"
-              >
-                {isPending ? 'Saving...' : cta}
-                <ArrowRight className="w-4 h-4 ml-xs" aria-hidden="true" />
-              </Button>
+              <div className="h-10 bg-surface-variant rounded-lg w-full" />
             </div>
-          )
-        })}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2xl">
+          {ROLE_OPTIONS.map(({ role, title, description, cta, icon: Icon }) => {
+            const isCurrent = meQuery.data?.role === role
+            const isPending = roleMutation.isPending && roleMutation.variables === role
+            return (
+              <div
+                key={role}
+                className={`bg-surface-elevated border rounded-xl p-2xl shadow-card flex flex-col justify-between gap-xl ${
+                  isCurrent ? 'border-primary ring-1 ring-primary' : 'border-outline'
+                }`}
+              >
+                <div className="space-y-md">
+                  <div className="w-12 h-12 rounded-lg bg-mint flex items-center justify-center text-primary">
+                    <Icon className="w-6 h-6" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-xs">
+                    <h2 className="text-title-lg text-on-surface">{title}</h2>
+                    <p className="text-body-md text-on-surface-variant">{description}</p>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  disabled={buttonsDisabled}
+                  onClick={() => roleMutation.mutate(role)}
+                  className="w-full"
+                >
+                  {isPending ? 'Saving...' : cta}
+                  <ArrowRight className="w-4 h-4 ml-xs" aria-hidden="true" />
+                </Button>
+              </div>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

@@ -6,8 +6,10 @@ import {
   getAuthToken,
   isAuthenticated,
   isClerkConfigured,
+  isRoleSelectionDisabled,
   registerTokenGetter,
   resolveGetStartedHref,
+  resolveRoleDestination,
 } from './auth.ts'
 
 test('CLERK_ROUTES enforces same-origin sign-in and post-auth fallbacks', () => {
@@ -110,4 +112,31 @@ test('resolveGetStartedHref routes signed-out visitors to sign-up and signed-in 
   assert.equal(resolveGetStartedHref(false), '/sign-up')
   assert.equal(resolveGetStartedHref(undefined), '/sign-up')
   assert.equal(resolveGetStartedHref(true), '/match')
+})
+
+test('resolveRoleDestination and isRoleSelectionDisabled enforce role routing and admin/loading guards', () => {
+  assert.equal(resolveRoleDestination('student'), '/onboarding/student')
+  assert.equal(resolveRoleDestination('agent'), '/agent/profile')
+  assert.equal(resolveRoleDestination('admin'), '/admin')
+
+  assert.equal(
+    isRoleSelectionDisabled({ isMePending: true, isMeError: false, isSaving: false }),
+    true
+  )
+  assert.equal(
+    isRoleSelectionDisabled({ isMePending: false, isMeError: true, isSaving: false }),
+    true
+  )
+  assert.equal(
+    isRoleSelectionDisabled({ isMePending: false, isMeError: false, currentRole: 'admin', isSaving: false }),
+    true
+  )
+  assert.equal(
+    isRoleSelectionDisabled({ isMePending: false, isMeError: false, currentRole: 'student', isSaving: true }),
+    true
+  )
+  assert.equal(
+    isRoleSelectionDisabled({ isMePending: false, isMeError: false, currentRole: 'student', isSaving: false }),
+    false
+  )
 })
