@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -29,6 +29,7 @@ function MatchStudioContent() {
   const urlRunId = searchParams.get('run')
   const [runId, setRunId] = useState<string | null>(urlRunId)
   const [startError, setStartError] = useState<string | null>(null)
+  const autoStartedRef = useRef(false)
 
   useEffect(() => {
     setRunId(urlRunId)
@@ -62,6 +63,23 @@ function MatchStudioContent() {
       setStartError('Unable to start a match run right now.')
     },
   })
+  const triggerMatchRun = startMutation.mutate
+  const isStartingMatchRun = startMutation.isPending
+
+  useEffect(() => {
+    if (urlRunId || runId || autoStartedRef.current || isStartingMatchRun) {
+      return
+    }
+    if (
+      profile?.university &&
+      profile.budget_max != null &&
+      profile.move_in_date &&
+      profile.lease_months != null
+    ) {
+      autoStartedRef.current = true
+      triggerMatchRun(false)
+    }
+  }, [isStartingMatchRun, profile, runId, triggerMatchRun, urlRunId])
 
   const {
     data: run,

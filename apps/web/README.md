@@ -46,8 +46,8 @@ NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=your_preset
   - `schemas.ts` - Zod validation schemas (P3 owns)
   - `auth.ts` - Auth helpers and role routing/authorization (`resolveRoleHome`, `isRoleAuthorized`) (P3 owns)
   - `labels.ts` - Human-readable label formatters (`formatAmenityLabel`, `formatRoomTypeLabel`, `formatStatusLabel`, `formatBreakdownLabel`)
-  - `student-prefs.ts` - Student onboarding preference normalizers and gender preservation
-  - `utils.ts` - Utility functions
+  - `student-prefs.ts` - Student onboarding preference normalizers, budget/commute validators, and gender preservation
+  - `utils.ts` - Utility functions (`parseMoney`, `parseStrictInt`, money/date formatting)
 
 ## 🎨 Design Tokens
 
@@ -100,10 +100,10 @@ See `tailwind.config.ts` for the full token system.
 
 ### Student (P3 owns)
 - `/discover` - Browse and filter live rooms (`GET /api/v1/units`)
-- `/units/[id]` - Room detail and duplicate-safe student inquiry panel (`GET /api/v1/units/{id}`, `GET/POST /api/v1/inquiries`)
-- `/onboarding` - Post-signup role chooser (`POST /api/v1/me/role` -> `/onboarding/student` or `/agent/profile`)
-- `/onboarding/student` - 3-step profile onboarding (`GET/PUT /api/v1/me/profile`, student `full_name` display name, searchable `/api/v1/universities` picker, today+ move-in date validation)
-- `/match` - AI-powered Match Studio with 1.5s polling and follow-up chat
+- `/units/[id]` - Room detail, direct `ContactRevealSheet` for students, and duplicate-safe student inquiry panel (`GET /api/v1/units/{id}`, `GET/POST /api/v1/units/{id}/contact-request`, `GET/POST /api/v1/inquiries`)
+- `/onboarding` - Initial sign-up role chooser (auto-redirects once `role_locked`, `POST /api/v1/me/role` -> `/onboarding/student` or `/agent/profile`)
+- `/onboarding/student` - 3-step profile onboarding (`GET/PUT /api/v1/me/profile`, nullable `full_name`, phone, own gender, partial draft saving, searchable `/api/v1/universities` picker, today+ move-in date & `commute_max_minutes` validation)
+- `/match` - AI-powered Match Studio with automatic Postgres cache resume/invalidation and 1.5s polling and follow-up chat
 - `/match/[bundleId]` - Bundle detail and no-store agent contact reveal
 - `/inbox` - Student inquiries, reply thread & received quotes inbox (`GET /api/v1/inquiries`, `POST /api/v1/inquiries/{id}/messages`)
 

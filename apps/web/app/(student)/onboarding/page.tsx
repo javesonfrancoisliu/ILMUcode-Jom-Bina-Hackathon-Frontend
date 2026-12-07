@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -7,7 +8,13 @@ import { AlertCircle, ArrowRight, Building2, GraduationCap, ShieldCheck } from '
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { formatApiErrorMessage } from '@/lib/agent-helpers'
-import { AUTH_ME_STALE_TIME_MS, isRoleSelectionDisabled, resolveRoleDestination } from '@/lib/auth'
+import {
+  AUTH_ME_STALE_TIME_MS,
+  formatUserRoleLabel,
+  isRoleSelectionDisabled,
+  resolveRoleDestination,
+  resolveRoleHome,
+} from '@/lib/auth'
 import { qk } from '@/lib/queries'
 import { MeOutSchema, RoleSelectSchema, type RoleSelect } from '@/lib/schemas'
 
@@ -44,6 +51,14 @@ export default function OnboardingRolePage() {
     queryFn: async () => MeOutSchema.parse(await api<unknown>('/me')),
   })
 
+  const roleLocked = Boolean(meQuery.data?.role_locked || meQuery.data?.role === 'admin')
+
+  useEffect(() => {
+    if (meQuery.data && roleLocked) {
+      router.replace(resolveRoleHome(meQuery.data.role))
+    }
+  }, [meQuery.data, roleLocked, router])
+
   const roleMutation = useMutation({
     mutationFn: async (selected: RoleSelect['role']) => {
       const body = RoleSelectSchema.parse({ role: selected })
@@ -64,6 +79,7 @@ export default function OnboardingRolePage() {
     isMePending: meQuery.isPending,
     isMeError: meQuery.isError,
     currentRole: meQuery.data?.role,
+    roleLocked: meQuery.data?.role_locked,
     isSaving: roleMutation.isPending,
   })
 
@@ -131,7 +147,25 @@ export default function OnboardingRolePage() {
         </div>
       )}
 
-      {meQuery.isPending ? (
+      {roleLocked && meQuery.data ? (
+        <div className="bg-surface-elevated border border-outline rounded-xl p-2xl shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-lg">
+          <div className="space-y-xs">
+            <p className="text-title-lg text-on-surface">
+              Signed in as {formatUserRoleLabel(meQuery.data.role)}
+            </p>
+            <p className="text-body-md text-on-surface-variant">
+              Your account role is locked after setup to protect workspace permissions.
+            </p>
+          </div>
+          <Link
+            href={resolveRoleHome(meQuery.data.role)}
+            className="inline-flex items-center justify-center gap-xs min-h-[44px] px-xl rounded-lg bg-primary text-on-primary text-label-lg shrink-0"
+          >
+            Continue to workspace
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </Link>
+        </div>
+      ) : meQuery.isPending ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2xl" aria-busy="true">
           {[1, 2].map((n) => (
             <div

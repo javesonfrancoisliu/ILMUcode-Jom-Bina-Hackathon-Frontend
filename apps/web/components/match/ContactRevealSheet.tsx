@@ -27,10 +27,12 @@ export function ContactRevealSheet({
   unitId,
   unitTitle,
   agent,
+  sticky = true,
 }: {
   unitId: string
   unitTitle?: string | null
   agent: BundleResult['agent']
+  sticky?: boolean
 }) {
   const queryClient = useQueryClient()
   const [sharePhone, setSharePhone] = useState(false)
@@ -108,7 +110,11 @@ export function ContactRevealSheet({
   const mailtoHref = buildMailtoHref(activeCard?.email)
 
   return (
-    <div className="bg-surface-elevated border border-outline rounded-xl p-2xl shadow-card space-y-lg sticky top-24">
+    <div
+      className={`bg-surface-elevated border border-outline rounded-xl p-2xl shadow-card space-y-lg ${
+        sticky ? 'sticky top-24' : ''
+      }`}
+    >
       <div className="flex items-start justify-between gap-sm">
         <div>
           <p className="text-label-md text-on-surface-variant">Property agent</p>

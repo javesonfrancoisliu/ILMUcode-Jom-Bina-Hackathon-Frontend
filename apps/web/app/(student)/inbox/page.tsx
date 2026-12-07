@@ -352,7 +352,10 @@ function StudentInboxContent() {
                         <Textarea
                           rows={2}
                           maxLength={1000}
-                          disabled={replyMutation.isPending}
+                          disabled={
+                            replyMutation.isPending &&
+                            replyMutation.variables?.inquiryId === item.inquiry_id
+                          }
                           value={replyDrafts[item.inquiry_id] || ''}
                           onChange={(e) =>
                             setReplyDrafts((prev) => ({

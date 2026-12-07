@@ -44,6 +44,10 @@ export function PhotoUploader({
         setError('Photo URL must start with http:// or https://.')
         return
       }
+      if (trimmed.length > 500) {
+        setError('Photo URL must be 500 characters or fewer.')
+        return
+      }
     } catch {
       setError('Enter a valid image URL.')
       return
@@ -82,6 +86,9 @@ export function PhotoUploader({
       const uploaded: string[] = []
       for (const file of files.slice(0, availableSlots)) {
         const secureUrl = await uploadImageToCloudinary(file, cloudinaryConfig)
+        if (secureUrl.length > 500) {
+          throw new Error('Uploaded photo URL exceeds the 500-character limit.')
+        }
         uploaded.push(secureUrl)
       }
       onChange([...photos, ...uploaded])

@@ -22,6 +22,7 @@ import {
   ListingFormStep2Schema,
   MatchRunAcceptedSchema,
   MeOutSchema,
+  PG_INT4_MAX,
   PublicStatsSchema,
   PublicUnitSummarySchema,
   PublishUnitOutSchema,
@@ -447,4 +448,21 @@ test('InquiryMessage schemas validate reply payload and parse thread messages cl
     messages: [reply],
   })
   assert.equal(agentInq.messages.length, 1)
+})
+
+test('Money schemas reject values exceeding PG_INT4_MAX', () => {
+  assert.throws(() =>
+    UnitCreateSchema.parse({
+      property_id: 'prop_1',
+      title: 'Test Room',
+      rent_sen: PG_INT4_MAX + 1,
+      available_from: '2027-01-01',
+    })
+  )
+  assert.throws(() =>
+    QuoteCreateSchema.parse({
+      rent_sen: PG_INT4_MAX + 1,
+      deposit_sen: 0,
+    })
+  )
 })

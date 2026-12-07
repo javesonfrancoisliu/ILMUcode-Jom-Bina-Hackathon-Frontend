@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { useClerkEnabled } from '@/components/providers/Providers'
 import { PhotoGalleryLightbox } from '@/components/listing/PhotoGalleryLightbox'
+import { ContactRevealSheet } from '@/components/match/ContactRevealSheet'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
@@ -104,14 +105,18 @@ function InquiryPanel({
             ? (err.body.details as Record<string, unknown>)
             : null
         const rawInquiryId = details?.inquiry_id
+        const existingInquiries = queryClient.getQueryData<{ data?: StudentInquiryItem[] }>(
+          qk.student.inquiries()
+        )?.data
+        const matchedExisting = existingInquiries?.find((item) => item.inquiry_id === rawInquiryId)
         setSubmitted({
           inquiry_id: typeof rawInquiryId === 'string' && rawInquiryId ? rawInquiryId : 'active',
           unit_id: unitId,
           unit_title: unitTitle,
           agent_id: agentId,
           intent,
-          status: 'open',
-          created_at: new Date().toISOString(),
+          status: matchedExisting?.status ?? 'open',
+          created_at: matchedExisting?.created_at ?? new Date().toISOString(),
         })
         setFormError(null)
         void queryClient.invalidateQueries({ queryKey: qk.student.inquiries() })
@@ -229,6 +234,116 @@ function InquiryPanel({
         Send inquiry
       </Button>
     </form>
+  )
+}
+
+function LockedAgentCard({
+  agent,
+  message,
+  showSignIn = false,
+}: {
+  agent: PublicUnitSummary['agent']
+  message: string
+  showSignIn?: boolean
+}) {
+  return (
+    <section className="bg-surface-elevated border border-outline rounded-xl p-2xl space-y-md shadow-card">
+      <div className="flex items-center justify-between gap-md">
+        <div>
+          <p className="text-label-sm text-on-surface-variant uppercase">Listing agent</p>
+          <p className="text-title-lg text-on-surface mt-xs">
+            {agent.name || 'RentAja Agent'}
+          </p>
+        </div>
+        {agent.verified ? (
+          <Badge className="bg-mint text-on-mint border border-outline gap-xs">
+            <BadgeCheck className="w-4 h-4 text-primary" />
+            Verified
+          </Badge>
+        ) : (
+          <Badge variant="outline" className="gap-xs">
+            <ShieldCheck className="w-4 h-4" />
+            Pending verification
+          </Badge>
+        )}
+      </div>
+
+      <div className="rounded-lg bg-surface border border-outline p-md flex items-start gap-sm text-body-sm text-on-surface-variant">
+        <LockKeyhole className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+        <span>{message}</span>
+      </div>
+
+      {showSignIn && (
+        <Link
+          href="/sign-in"
+          className={cn(buttonVariants({ variant: 'default' }), 'w-full')}
+        >
+          Sign in to request contact
+        </Link>
+      )}
+
+      <Link
+        href="/match"
+        className="w-full inline-flex items-center justify-center min-h-[44px] px-xl rounded-lg bg-mint text-on-mint border border-outline text-label-lg hover:bg-mint-hover transition-colors"
+      >
+        Find roommates in Match Studio
+      </Link>
+    </section>
+  )
+}
+
+function ClerkContactSection({
+  unitId,
+  unitTitle,
+  agent,
+}: {
+  unitId: string
+  unitTitle: string | null
+  agent: PublicUnitSummary['agent']
+}) {
+  const { isSignedIn } = useAuth()
+  const meQuery = useQuery({
+    queryKey: qk.auth.me(),
+    enabled: Boolean(isSignedIn),
+    staleTime: AUTH_ME_STALE_TIME_MS,
+    retry: false,
+    queryFn: async () => MeOutSchema.parse(await api<unknown>('/me')),
+  })
+
+  if (isSignedIn && meQuery.data?.role === 'student') {
+    return (
+      <div className="space-y-md">
+        <ContactRevealSheet
+          unitId={unitId}
+          unitTitle={unitTitle}
+          sticky={false}
+          agent={{
+            name: agent.name,
+            agency: null,
+            verified: agent.verified,
+            response_time: null,
+          }}
+        />
+        <Link
+          href="/match"
+          className="w-full inline-flex items-center justify-center min-h-[44px] px-xl rounded-lg bg-mint text-on-mint border border-outline text-label-lg hover:bg-mint-hover transition-colors"
+        >
+          Find roommates in Match Studio
+        </Link>
+      </div>
+    )
+  }
+
+  return (
+    <LockedAgentCard
+      agent={agent}
+      showSignIn={!isSignedIn}
+      message={
+        isSignedIn && meQuery.data?.role && meQuery.data.role !== 'student'
+          ? 'Student account required to reveal agent phone, WhatsApp, and email.'
+          : 'Sign in with a student account to request this agent\u2019s direct phone, WhatsApp, and email.'
+      }
+    />
   )
 }
 
@@ -401,41 +516,18 @@ export default function UnitDetailPage() {
         </div>
 
         <aside className="lg:col-span-5 space-y-xl">
-          <section className="bg-surface-elevated border border-outline rounded-xl p-2xl space-y-md shadow-card">
-            <div className="flex items-center justify-between gap-md">
-              <div>
-                <p className="text-label-sm text-on-surface-variant uppercase">Listing agent</p>
-                <p className="text-title-lg text-on-surface mt-xs">
-                  {unit.agent.name || 'RentAja Agent'}
-                </p>
-              </div>
-              {unit.agent.verified ? (
-                <Badge className="bg-mint text-on-mint border border-outline gap-xs">
-                  <BadgeCheck className="w-4 h-4 text-primary" />
-                  Verified
-                </Badge>
-              ) : (
-                <Badge variant="outline" className="gap-xs">
-                  <ShieldCheck className="w-4 h-4" />
-                  Pending verification
-                </Badge>
-              )}
-            </div>
-
-            <div className="rounded-lg bg-surface border border-outline p-md flex items-start gap-sm text-body-sm text-on-surface-variant">
-              <LockKeyhole className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-              <span>
-                Phone, WhatsApp, and email stay hidden until you request contact inside a match bundle.
-              </span>
-            </div>
-
-            <Link
-              href="/match"
-              className="w-full inline-flex items-center justify-center min-h-[44px] px-xl rounded-lg bg-mint text-on-mint border border-outline text-label-lg hover:bg-mint-hover transition-colors"
-            >
-              Find roommates in Match Studio
-            </Link>
-          </section>
+          {clerkEnabled ? (
+            <ClerkContactSection
+              unitId={unitId}
+              unitTitle={unit.title ?? null}
+              agent={unit.agent}
+            />
+          ) : (
+            <LockedAgentCard
+              agent={unit.agent}
+              message="Sign in with a student account to reveal agent phone, WhatsApp, and email."
+            />
+          )}
 
           <section className="bg-surface-elevated border border-outline rounded-xl p-2xl space-y-lg shadow-card">
             <div>

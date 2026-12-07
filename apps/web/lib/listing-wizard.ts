@@ -1,6 +1,7 @@
 import {
   type GenderPolicy,
   type GeocodeResultOut,
+  PG_INT4_MAX,
   type PropertyCreate,
   PropertyCreateSchema,
   type PropertyUpdate,
@@ -110,10 +111,10 @@ export function validateListingStep(
       fieldErrors.address_private = 'Private address must be 255 characters or fewer.'
     }
     if (lat === null) {
-      fieldErrors.lat = 'Enter a valid latitude between -90 and 90, or search an address above.'
+      fieldErrors.lat = 'Search an address, pick a nearby university, or Use My GPS to pin this location.'
     }
     if (lng === null) {
-      fieldErrors.lng = 'Enter a valid longitude between -180 and 180, or search an address above.'
+      fieldErrors.lng = 'Search an address, pick a nearby university, or Use My GPS to pin this location.'
     }
   }
 
@@ -128,8 +129,10 @@ export function validateListingStep(
     } else if (title.length > 160) {
       fieldErrors.title = 'Room title must be 160 characters or fewer.'
     }
-    if (!formData.rent_rm.trim() || rentSen <= 0) {
+    if (!formData.rent_rm.trim() || !Number.isFinite(rentSen) || rentSen <= 0) {
       fieldErrors.rent_rm = 'Enter a monthly rent above RM 0.'
+    } else if (rentSen > PG_INT4_MAX) {
+      fieldErrors.rent_rm = 'Monthly rent exceeds the maximum allowed amount.'
     }
     if (depositMonths === null) {
       fieldErrors.deposit_months = 'Deposit must be 0 or a whole number of months.'
@@ -206,6 +209,10 @@ export function buildUnitCreatePayload(
     property_id: propertyId,
     ...buildUnitUpdatePayload(formData),
   })
+}
+
+export function getNextPhotoPosition(photos: ReadonlyArray<{ position: number }>): number {
+  return photos.reduce((max, photo) => Math.max(max, photo.position), -1) + 1
 }
 
 export function buildUnitUpdatePayload(formData: ListingFormData): UnitUpdate {

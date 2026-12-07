@@ -16,6 +16,7 @@ import {
   AgentProfileUpdateSchema,
   type AgentProfileOut,
 } from '@/lib/schemas'
+import { parseStrictInt } from '@/lib/utils'
 
 interface AgentProfileFormState {
   display_name: string
@@ -78,14 +79,22 @@ export default function AgentProfilePage() {
 
   const updateMutation = useMutation({
     mutationFn: async () => {
+      const responseTimeMinutes = parseStrictInt(formState.response_time_minutes)
+      if (
+        responseTimeMinutes === null ||
+        responseTimeMinutes < 0 ||
+        responseTimeMinutes > 1440
+      ) {
+        throw new Error('Response time must be a whole number between 0 and 1440 minutes.')
+      }
       const parsed = AgentProfileUpdateSchema.parse({
-        display_name: formState.display_name || null,
-        agency_name: formState.agency_name || null,
-        ren_number: formState.ren_number || null,
-        phone: formState.phone || null,
-        whatsapp: formState.whatsapp || null,
-        office_hours: formState.office_hours || null,
-        response_time_minutes: Math.max(0, parseInt(formState.response_time_minutes, 10) || 0),
+        display_name: formState.display_name.trim() || null,
+        agency_name: formState.agency_name.trim() || null,
+        ren_number: formState.ren_number.trim() || null,
+        phone: formState.phone.trim() || null,
+        whatsapp: formState.whatsapp.trim() || null,
+        office_hours: formState.office_hours.trim() || null,
+        response_time_minutes: responseTimeMinutes,
         contact_enabled: formState.contact_enabled,
         phone_enabled: formState.phone_enabled,
         whatsapp_enabled: formState.whatsapp_enabled,
@@ -174,7 +183,8 @@ export default function AgentProfilePage() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <Card>
+        <fieldset disabled={profileQuery.isLoading} className="space-y-6">
+          <Card>
           <CardHeader>
             <CardTitle>Agency & REN Details</CardTitle>
           </CardHeader>
@@ -314,6 +324,8 @@ export default function AgentProfilePage() {
             </div>
           </CardContent>
         </Card>
+
+        </fieldset>
 
         <div className="flex justify-end">
           <Button

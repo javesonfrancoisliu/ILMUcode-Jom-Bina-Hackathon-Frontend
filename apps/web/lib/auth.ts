@@ -168,9 +168,16 @@ export function isRoleSelectionDisabled(params: {
   isMePending: boolean
   isMeError: boolean
   currentRole?: UserRole
+  roleLocked?: boolean
   isSaving: boolean
 }): boolean {
-  return params.isMePending || params.isMeError || params.isSaving || params.currentRole === 'admin'
+  return (
+    params.isMePending ||
+    params.isMeError ||
+    params.isSaving ||
+    params.currentRole === 'admin' ||
+    Boolean(params.roleLocked)
+  )
 }
 
 export interface ProfileMenuItem {
@@ -183,14 +190,12 @@ const PROFILE_MENU_ITEMS_BY_ROLE: Record<UserRole, ProfileMenuItem[]> = {
     { label: 'My Preferences', href: '/onboarding/student' },
     { label: 'Match Studio', href: '/match' },
     { label: 'Discover Rooms', href: '/discover' },
-    { label: 'Switch Role', href: '/onboarding' },
   ],
   agent: [
     { label: 'Agent Profile', href: '/agent/profile' },
     { label: 'Agent Dashboard', href: '/agent' },
     { label: 'Listings', href: '/agent/listings' },
     { label: 'Billing & Plan', href: '/agent/billing' },
-    { label: 'Switch Role', href: '/onboarding' },
   ],
   admin: [
     { label: 'Admin Console', href: '/admin' },

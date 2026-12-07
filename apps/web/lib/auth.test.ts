@@ -141,6 +141,16 @@ test('resolveRoleDestination and isRoleSelectionDisabled enforce role routing an
     true
   )
   assert.equal(
+    isRoleSelectionDisabled({
+      isMePending: false,
+      isMeError: false,
+      currentRole: 'student',
+      roleLocked: true,
+      isSaving: false,
+    }),
+    true
+  )
+  assert.equal(
     isRoleSelectionDisabled({ isMePending: false, isMeError: false, currentRole: 'student', isSaving: false }),
     false
   )
@@ -166,13 +176,13 @@ test('buildProfileMenuItems returns role-scoped navigation without admin role sw
   const studentItems = buildProfileMenuItems('student')
   assert.deepEqual(
     studentItems.map((item) => item.href),
-    ['/onboarding/student', '/match', '/discover', '/onboarding']
+    ['/onboarding/student', '/match', '/discover']
   )
 
   const agentItems = buildProfileMenuItems('agent')
   assert.deepEqual(
     agentItems.map((item) => item.href),
-    ['/agent/profile', '/agent', '/agent/listings', '/agent/billing', '/onboarding']
+    ['/agent/profile', '/agent', '/agent/listings', '/agent/billing']
   )
 
   const adminItems = buildProfileMenuItems('admin')

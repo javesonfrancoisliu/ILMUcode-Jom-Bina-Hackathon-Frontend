@@ -7,7 +7,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { formatApiErrorMessage } from '@/lib/agent-helpers'
-import { parseMoney } from '@/lib/utils'
+import { PG_INT4_MAX } from '@/lib/schemas'
+import { getLocalTodayIsoDate } from '@/lib/student-prefs'
+import { parseMoney, parseStrictInt } from '@/lib/utils'
 
 const INCLUDE_OPTIONS = ['wifi', 'water', 'electricity', 'parking', 'cleaning']
 
@@ -42,7 +44,7 @@ export function QuoteSheet({
   const [error, setError] = useState<string | null>(null)
   const [rentRm, setRentRm] = useState('')
   const [depositRm, setDepositRm] = useState('')
-  const [moveIn, setMoveIn] = useState(new Date().toISOString().split('T')[0])
+  const [moveIn, setMoveIn] = useState(() => getLocalTodayIsoDate())
   const [includes, setIncludes] = useState<string[]>(['wifi'])
   const [expiresInHours, setExpiresInHours] = useState('72')
   const [note, setNote] = useState('')
@@ -54,7 +56,7 @@ export function QuoteSheet({
     if (!isOpen || !inquiryId) return
     setRentRm(defaultRentSen > 0 ? String(Math.round(defaultRentSen / 100)) : '')
     setDepositRm(defaultRentSen > 0 ? String(Math.round((defaultRentSen * 2) / 100)) : '0')
-    setMoveIn(new Date().toISOString().split('T')[0])
+    setMoveIn(getLocalTodayIsoDate())
     setIncludes(['wifi'])
     setExpiresInHours('72')
     setNote('')
@@ -71,14 +73,31 @@ export function QuoteSheet({
     e.preventDefault()
     if (!onSubmit) return
     setError(null)
+
+    const rentSen = parseMoney(rentRm)
+    if (!Number.isFinite(rentSen) || rentSen <= 0 || rentSen > PG_INT4_MAX) {
+      setError('Enter a valid monthly rent above RM 0.')
+      return
+    }
+    const depositSen = depositRm.trim() === '' ? 0 : parseMoney(depositRm)
+    if (!Number.isFinite(depositSen) || depositSen < 0 || depositSen > PG_INT4_MAX) {
+      setError('Enter a valid non-negative deposit amount.')
+      return
+    }
+    const parsedExpiry = parseStrictInt(expiresInHours)
+    if (parsedExpiry === null || parsedExpiry < 1 || parsedExpiry > 168) {
+      setError('Quote validity must be a whole number between 1 and 168 hours.')
+      return
+    }
+
     setIsSubmitting(true)
     try {
       await onSubmit({
-        rent_sen: parseMoney(rentRm),
-        deposit_sen: parseMoney(depositRm),
+        rent_sen: rentSen,
+        deposit_sen: depositSen,
         move_in: moveIn || null,
         includes,
-        expires_in_hours: parseInt(expiresInHours, 10) || 72,
+        expires_in_hours: parsedExpiry,
         note: note.trim() || null,
       })
       onClose?.()

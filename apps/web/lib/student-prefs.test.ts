@@ -7,6 +7,7 @@ import {
   mergeStudentPrefsGender,
   normalizeRoomTypePref,
   normalizeSleepPref,
+  parseCommuteMaxMinutes,
   toggleAmenitySelection,
   validateStudentBudgetRange,
 } from './student-prefs.ts'
@@ -69,4 +70,13 @@ test('getLocalTodayIsoDate and isValidFutureOrTodayMoveInDate reject past dates 
   assert.equal(isValidFutureOrTodayMoveInDate('2026-12-06', today), false)
   assert.equal(isValidFutureOrTodayMoveInDate('2026-02-30', today), false)
   assert.equal(isValidFutureOrTodayMoveInDate('', today), false)
+})
+
+test('validateStudentBudgetRange rejects values exceeding INT4 max and parseCommuteMaxMinutes validates 1..240 ints', () => {
+  assert.equal('error' in validateStudentBudgetRange('100', '22000000'), true)
+  assert.deepEqual(parseCommuteMaxMinutes('25'), { minutes: 25 })
+  assert.equal('error' in parseCommuteMaxMinutes(''), true)
+  assert.equal('error' in parseCommuteMaxMinutes('0'), true)
+  assert.equal('error' in parseCommuteMaxMinutes('241'), true)
+  assert.equal('error' in parseCommuteMaxMinutes('25.5'), true)
 })

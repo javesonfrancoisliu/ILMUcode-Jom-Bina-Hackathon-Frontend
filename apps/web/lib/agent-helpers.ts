@@ -14,8 +14,47 @@ export interface CloudinaryUploadConfig {
   uploadUrl: string
 }
 
+function extractValidationErrors(details: unknown): string | null {
+  if (!details || typeof details !== 'object' || !('errors' in details)) {
+    return null
+  }
+  const rawErrors = (details as { errors?: unknown }).errors
+  if (!Array.isArray(rawErrors) || rawErrors.length === 0) {
+    return null
+  }
+  const formatted = rawErrors
+    .map((entry) => {
+      if (!entry || typeof entry !== 'object') {
+        return ''
+      }
+      const record = entry as { loc?: unknown; msg?: unknown }
+      const rawMsg =
+        typeof record.msg === 'string'
+          ? record.msg.replace(/^Value error,\s*/i, '').trim()
+          : ''
+      if (!rawMsg) {
+        return ''
+      }
+      const locParts = Array.isArray(record.loc)
+        ? record.loc.filter(
+            (part): part is string =>
+              typeof part === 'string' && !['body', 'query', 'path'].includes(part)
+          )
+        : []
+      return locParts.length > 0 ? `${locParts.join('.')}: ${rawMsg}` : rawMsg
+    })
+    .filter(Boolean)
+  return formatted.length > 0 ? formatted.join(' ') : null
+}
+
 export function formatApiErrorMessage(err: unknown): string {
   if (err instanceof ApiError) {
+    if (err.body.message === 'Request validation failed.') {
+      const detailSummary = extractValidationErrors(err.body.details)
+      if (detailSummary) {
+        return detailSummary
+      }
+    }
     return err.body.message
   }
   if (err instanceof z.ZodError) {
