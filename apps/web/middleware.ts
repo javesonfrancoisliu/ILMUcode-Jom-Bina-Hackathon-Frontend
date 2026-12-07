@@ -1,5 +1,6 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 import { NextFetchEvent, NextRequest, NextResponse } from 'next/server'
+import { CLERK_ROUTES } from '@/lib/auth'
 
 const isProtectedRoute = createRouteMatcher([
   '/onboarding(.*)',
@@ -8,11 +9,17 @@ const isProtectedRoute = createRouteMatcher([
   '/admin(.*)',
 ])
 
-const clerkHandler = clerkMiddleware(async (auth, req) => {
-  if (isProtectedRoute(req)) {
-    await auth.protect()
+const clerkHandler = clerkMiddleware(
+  async (auth, req) => {
+    if (isProtectedRoute(req)) {
+      await auth.protect()
+    }
+  },
+  {
+    signInUrl: CLERK_ROUTES.signInUrl,
+    signUpUrl: CLERK_ROUTES.signUpUrl,
   }
-})
+)
 
 export default function middleware(req: NextRequest, event: NextFetchEvent) {
   const hasClerkKeys = Boolean(

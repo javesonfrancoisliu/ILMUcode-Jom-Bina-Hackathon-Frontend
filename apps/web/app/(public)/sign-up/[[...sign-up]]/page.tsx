@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { SignUp } from '@clerk/nextjs'
 import { AuthFrame } from '@/components/auth/AuthFrame'
 import { useClerkEnabled } from '@/components/providers/Providers'
+import { CLERK_ROUTES } from '@/lib/auth'
 
 export default function SignUpPage() {
   const clerkEnabled = useClerkEnabled()
@@ -14,7 +15,12 @@ export default function SignUpPage() {
       subtitle="Set your student preferences or list verified rooms with transparent monthly pricing."
     >
       {clerkEnabled ? (
-        <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" />
+        <SignUp
+          routing="path"
+          path={CLERK_ROUTES.signUpUrl}
+          signInUrl={CLERK_ROUTES.signInUrl}
+          fallbackRedirectUrl={CLERK_ROUTES.signUpFallbackRedirectUrl}
+        />
       ) : (
         <div className="bg-surface-elevated border border-outline rounded-xl p-2xl shadow-card space-y-md">
           <h2 className="text-title-lg text-on-surface">Clerk keys not configured</h2>

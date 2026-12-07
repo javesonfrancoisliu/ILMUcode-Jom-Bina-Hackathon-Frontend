@@ -4,6 +4,7 @@
  */
 
 import Link from 'next/link'
+import { AuthStatusButton } from '@/components/auth/AuthStatusButton'
 import { Logo } from '@/components/layout/Logo'
 import { LiveStatsStrip } from '@/components/public/LiveStatsStrip'
 import {
@@ -61,9 +62,11 @@ export default function LandingPage() {
         <div className="max-w-[1200px] mx-auto px-lg sm:px-2xl h-[76px] flex items-center justify-between gap-2xl">
           <Logo />
           <nav aria-label="Public navigation" className="flex items-center gap-sm sm:gap-md shrink-0">
-            <Link href="/sign-in" className={`${secondaryBtn} px-lg sm:px-2xl`}>
-              Sign in
-            </Link>
+            <AuthStatusButton
+              variant="secondary"
+              size="default"
+              className="h-auto min-h-[48px] px-lg sm:px-2xl rounded-lg text-label-lg"
+            />
             <Link href="/discover" className={`${primaryBtn} px-lg sm:px-2xl`}>
               Get started
             </Link>

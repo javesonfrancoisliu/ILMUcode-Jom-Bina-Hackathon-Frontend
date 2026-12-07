@@ -126,7 +126,7 @@ See `tailwind.config.ts` for the full token system.
 npm run build      # Production build
 npm run lint       # ESLint
 npm run type-check # TypeScript check
-node --test lib/api.test.ts lib/schemas.test.ts lib/match-helpers.test.ts # API, schema, and match unit tests
+node --test lib/api.test.ts lib/auth.test.ts lib/schemas.test.ts lib/match-helpers.test.ts lib/agent-helpers.test.ts # API, auth, schema, and helper unit tests
 ```
 
 ## 📚 Documentation

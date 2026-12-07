@@ -73,3 +73,40 @@ test('getAuthToken propagates tokenGetter failures instead of downgrading to ano
     registerTokenGetter(null)
   }
 })
+
+test('api omits Authorization when unauthenticated, handles 204, and falls back to x-trace-id header', async () => {
+  const originalFetch = globalThis.fetch
+  let capturedAuth: string | null = 'unexpected'
+
+  registerTokenGetter(null)
+  globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    capturedAuth = new Headers(init?.headers).get('Authorization')
+    return new Response(null, { status: 204 })
+  }) as typeof fetch
+
+  try {
+    const emptyRes = await api<undefined>('/stats/public')
+    assert.equal(emptyRes, undefined)
+    assert.equal(capturedAuth, null)
+
+    globalThis.fetch = (async () => {
+      return new Response('Upstream gateway error', {
+        status: 502,
+        headers: { 'x-trace-id': 'tr_hdr_9' },
+      })
+    }) as typeof fetch
+
+    await assert.rejects(
+      () => api('/stats/public'),
+      (err: unknown) => {
+        assert.ok(err instanceof ApiError)
+        assert.equal(err.status, 502)
+        assert.equal(err.body.code, 'UNKNOWN_ERROR')
+        assert.equal(err.body.trace_id, 'tr_hdr_9')
+        return true
+      }
+    )
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})

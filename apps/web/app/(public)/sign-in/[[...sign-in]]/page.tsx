@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { SignIn } from '@clerk/nextjs'
 import { AuthFrame } from '@/components/auth/AuthFrame'
 import { useClerkEnabled } from '@/components/providers/Providers'
+import { CLERK_ROUTES } from '@/lib/auth'
 
 export default function SignInPage() {
   const clerkEnabled = useClerkEnabled()
@@ -14,7 +15,12 @@ export default function SignInPage() {
       subtitle="Sign in to view your match bundles, contact verified agents, or manage listings."
     >
       {clerkEnabled ? (
-        <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" />
+        <SignIn
+          routing="path"
+          path={CLERK_ROUTES.signInUrl}
+          signUpUrl={CLERK_ROUTES.signUpUrl}
+          fallbackRedirectUrl={CLERK_ROUTES.signInFallbackRedirectUrl}
+        />
       ) : (
         <div className="bg-surface-elevated border border-outline rounded-xl p-2xl shadow-card space-y-md">
           <h2 className="text-title-lg text-on-surface">Clerk keys not configured</h2>
