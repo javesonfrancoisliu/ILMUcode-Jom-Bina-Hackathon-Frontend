@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { BadgeCheck, Calendar, MapPin, ShieldCheck } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { formatAmenityLabel, formatRoomTypeLabel } from '@/lib/labels'
 import { GENDER_POLICY_LABELS, type PublicUnitSummary } from '@/lib/schemas'
 import { formatMoney } from '@/lib/utils'
 
@@ -29,8 +30,8 @@ export function UnitCard({ unit }: { unit: PublicUnitSummary }) {
             {GENDER_POLICY_LABELS[unit.gender_policy]}
           </Badge>
           {unit.room_type && (
-            <Badge variant="outline" className="bg-surface-elevated/95 capitalize">
-              {unit.room_type}
+            <Badge variant="outline" className="bg-surface-elevated/95">
+              {formatRoomTypeLabel(unit.room_type)}
             </Badge>
           )}
         </div>
@@ -63,7 +64,7 @@ export function UnitCard({ unit }: { unit: PublicUnitSummary }) {
                 key={amenity}
                 className="px-sm py-0.5 rounded-full bg-surface text-label-sm text-on-surface-variant border border-outline"
               >
-                {amenity}
+                {formatAmenityLabel(amenity)}
               </span>
             ))}
           </div>

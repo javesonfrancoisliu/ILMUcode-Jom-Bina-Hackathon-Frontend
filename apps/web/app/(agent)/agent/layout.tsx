@@ -1,7 +1,4 @@
-/**
- * Agent Layout
- */
-
+import { RoleGate } from '@/components/auth/RoleGate'
 import { AppShell } from '@/components/layout/AppShell'
 
 export default function AgentLayout({
@@ -11,7 +8,7 @@ export default function AgentLayout({
 }) {
   return (
     <AppShell role="agent">
-      {children}
+      <RoleGate allowedRole="agent">{children}</RoleGate>
     </AppShell>
   )
 }

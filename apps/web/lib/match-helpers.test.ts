@@ -1,10 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { ApiError } from './api.ts'
 import {
   buildMailtoHref,
   buildTelHref,
   buildWhatsAppHref,
   isActiveMatchStatus,
+  isContactLimitConflict,
   sanitizePhoneDigits,
 } from './match-helpers.ts'
 
@@ -32,4 +34,26 @@ test('buildTelHref and buildMailtoHref sanitize untrusted contact values', () =>
   assert.equal(buildMailtoHref('mei@agent.demo'), 'mailto:mei@agent.demo')
   assert.equal(buildMailtoHref('mei@agent.demo?bcc=evil@x.com'), null)
   assert.equal(buildMailtoHref('bad email@x.com'), null)
+})
+
+test('isContactLimitConflict detects 409 CONTACT_LIMIT_REACHED errors only', () => {
+  assert.equal(
+    isContactLimitConflict(
+      new ApiError(409, {
+        code: 'CONTACT_LIMIT_REACHED',
+        message: 'Cooldown active',
+      })
+    ),
+    true
+  )
+  assert.equal(
+    isContactLimitConflict(
+      new ApiError(429, {
+        code: 'RATE_LIMITED',
+        message: 'Too many requests',
+      })
+    ),
+    false
+  )
+  assert.equal(isContactLimitConflict(new Error('other')), false)
 })

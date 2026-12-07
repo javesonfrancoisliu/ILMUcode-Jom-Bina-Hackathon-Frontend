@@ -78,6 +78,8 @@ export const UniversityOutSchema = z.object({
   name: z.string(),
   short_name: z.string().nullable(),
   type: UniversityTypeSchema,
+  lat: z.number().nullable().optional(),
+  lng: z.number().nullable().optional(),
 })
 
 export type UniversityOut = z.infer<typeof UniversityOutSchema>
@@ -365,6 +367,28 @@ export const PropertyCreateSchema = z.object({
 })
 
 export type PropertyCreate = z.infer<typeof PropertyCreateSchema>
+
+export const PropertyUpdateSchema = z.object({
+  area: z.string().trim().min(1).max(120).optional(),
+  public_address: z.string().trim().min(1).max(255).optional(),
+  address_private: z.string().trim().min(1).max(255).optional(),
+  lat: z.number().min(-90).max(90).optional(),
+  lng: z.number().min(-180).max(180).optional(),
+})
+
+export type PropertyUpdate = z.infer<typeof PropertyUpdateSchema>
+
+export const GeocodeResultOutSchema = z.object({
+  label: z.string(),
+  area: z.string(),
+  public_address: z.string(),
+  lat: z.number(),
+  lng: z.number(),
+})
+
+export type GeocodeResultOut = z.infer<typeof GeocodeResultOutSchema>
+
+export const GeocodeListSchema = z.array(GeocodeResultOutSchema)
 
 export const PropertyOutSchema = z.object({
   id: z.string(),

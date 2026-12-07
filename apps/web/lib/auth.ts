@@ -133,7 +133,9 @@ export function resolveGetStartedHref(isSignedIn?: boolean): string {
   return isSignedIn ? '/match' : CLERK_ROUTES.signUpUrl
 }
 
-export function resolveRoleDestination(role: 'student' | 'agent' | 'admin'): string {
+export type UserRole = 'student' | 'agent' | 'admin'
+
+export function resolveRoleDestination(role: UserRole): string {
   if (role === 'agent') {
     return '/agent/profile'
   }
@@ -143,11 +145,95 @@ export function resolveRoleDestination(role: 'student' | 'agent' | 'admin'): str
   return '/onboarding/student'
 }
 
+export function resolveRoleHome(role: UserRole): string {
+  if (role === 'agent') {
+    return '/agent'
+  }
+  if (role === 'admin') {
+    return '/admin'
+  }
+  return '/discover'
+}
+
+export function isRoleAuthorized(
+  currentRole: UserRole | null | undefined,
+  allowedRole: UserRole
+): boolean {
+  return currentRole === allowedRole
+}
+
 export function isRoleSelectionDisabled(params: {
   isMePending: boolean
   isMeError: boolean
-  currentRole?: 'student' | 'agent' | 'admin'
+  currentRole?: UserRole
   isSaving: boolean
 }): boolean {
   return params.isMePending || params.isMeError || params.isSaving || params.currentRole === 'admin'
+}
+
+export interface ProfileMenuItem {
+  label: string
+  href: string
+}
+
+const PROFILE_MENU_ITEMS_BY_ROLE: Record<UserRole, ProfileMenuItem[]> = {
+  student: [
+    { label: 'My Preferences', href: '/onboarding/student' },
+    { label: 'Match Studio', href: '/match' },
+    { label: 'Discover Rooms', href: '/discover' },
+    { label: 'Switch Role', href: '/onboarding' },
+  ],
+  agent: [
+    { label: 'Agent Profile', href: '/agent/profile' },
+    { label: 'Agent Dashboard', href: '/agent' },
+    { label: 'Listings', href: '/agent/listings' },
+    { label: 'Billing & Plan', href: '/agent/billing' },
+    { label: 'Switch Role', href: '/onboarding' },
+  ],
+  admin: [
+    { label: 'Admin Console', href: '/admin' },
+    { label: 'Verifications', href: '/admin/verifications' },
+    { label: 'Listings Moderation', href: '/admin/listings' },
+  ],
+}
+
+const ROLE_LABELS: Record<UserRole, string> = {
+  student: 'Student',
+  agent: 'Property Agent',
+  admin: 'Admin',
+}
+
+export function buildProfileMenuItems(role: UserRole | null | undefined): ProfileMenuItem[] {
+  if (!role) {
+    return [{ label: 'Setup & Role', href: '/onboarding' }]
+  }
+  return PROFILE_MENU_ITEMS_BY_ROLE[role]
+}
+
+export function formatProfileInitials(
+  fullName?: string | null,
+  email?: string | null
+): string {
+  const words = (fullName || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase()
+  }
+  if (words.length === 1) {
+    return words[0][0].toUpperCase()
+  }
+  const cleanEmail = (email || '').trim()
+  if (cleanEmail) {
+    return cleanEmail[0].toUpperCase()
+  }
+  return 'U'
+}
+
+export function formatUserRoleLabel(role?: UserRole | null): string {
+  if (!role) {
+    return 'Account'
+  }
+  return ROLE_LABELS[role]
 }

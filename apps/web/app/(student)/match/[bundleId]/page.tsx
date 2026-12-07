@@ -12,9 +12,12 @@ import {
   Info,
   UsersRound,
 } from 'lucide-react'
+import { RoleGate } from '@/components/auth/RoleGate'
+import { PhotoGalleryLightbox } from '@/components/listing/PhotoGalleryLightbox'
 import { Button } from '@/components/ui/button'
 import { ContactRevealSheet } from '@/components/match/ContactRevealSheet'
 import { ApiError, api } from '@/lib/api'
+import { formatBreakdownLabel } from '@/lib/labels'
 import { qk } from '@/lib/queries'
 import {
   BundleResultSchema,
@@ -30,7 +33,7 @@ const BAND_LABEL: Record<BundleResult['band'], string> = {
   stretch: 'Stretch match',
 }
 
-export default function BundleDetailPage() {
+function BundleDetailContent() {
   const params = useParams<{ bundleId: string }>()
   const bundleId = params.bundleId
 
@@ -97,9 +100,7 @@ export default function BundleDetailPage() {
     )
   }
 
-  const cover = unit
-    ? [...unit.photos].sort((a, b) => a.position - b.position)[0]?.url
-    : undefined
+  const photos = unit?.photos ?? []
   const breakdownEntries = Object.entries(bundle.score_breakdown)
 
   return (
@@ -122,25 +123,19 @@ export default function BundleDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-2xl items-start">
         <div className="lg:col-span-8 space-y-2xl">
           <section className="bg-surface-elevated border border-outline rounded-xl overflow-hidden shadow-card">
-            <div className="aspect-[16/10] bg-surface-variant">
-              {cover ? (
-                <img
-                  src={cover}
-                  alt={unit?.title || 'Matched unit'}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-on-surface-variant">
-                  Unit preview
-                </div>
-              )}
+            <div className="p-lg pb-0">
+              <PhotoGalleryLightbox
+                photos={photos}
+                title={unit?.title || 'Matched student room'}
+                emptyLabel="Unit preview"
+              />
             </div>
 
             <div className="p-2xl space-y-lg">
               <div className="flex flex-wrap items-baseline justify-between gap-md">
                 <div>
                   <h1 className="font-display text-headline-lg text-on-surface">
-                    {unit?.title || `Room ${bundle.unit_id}`}
+                    {unit?.title || 'Matched student room'}
                   </h1>
                   <p className="text-body-md text-on-surface-variant">
                     {unit
@@ -224,8 +219,8 @@ export default function BundleDetailPage() {
 
               {breakdownEntries.map(([label, score]) => (
                 <div key={label} className="space-y-xs">
-                  <div className="flex justify-between text-label-md capitalize">
-                    <span>{label.replace(/_/g, ' ')}</span>
+                  <div className="flex justify-between text-label-md">
+                    <span>{formatBreakdownLabel(label)}</span>
                     <span className="tabular-nums">{score}%</span>
                   </div>
                   <div className="h-2.5 rounded-full bg-surface-variant overflow-hidden">
@@ -299,5 +294,13 @@ export default function BundleDetailPage() {
         </aside>
       </div>
     </div>
+  )
+}
+
+export default function BundleDetailPage() {
+  return (
+    <RoleGate allowedRole="student">
+      <BundleDetailContent />
+    </RoleGate>
   )
 }

@@ -15,10 +15,12 @@ import {
   Send,
   ShieldCheck,
 } from 'lucide-react'
+import { PhotoGalleryLightbox } from '@/components/listing/PhotoGalleryLightbox'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
 import { ApiError, api } from '@/lib/api'
+import { formatAmenityLabel, formatRoomTypeLabel, formatStatusLabel } from '@/lib/labels'
 import { qk } from '@/lib/queries'
 import {
   GENDER_POLICY_LABELS,
@@ -135,8 +137,6 @@ export default function UnitDetailPage() {
     )
   }
 
-  const photos = [...unit.photos].sort((a, b) => a.position - b.position)
-
   return (
     <div className="space-y-2xl">
       <Link
@@ -149,28 +149,7 @@ export default function UnitDetailPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-2xl items-start">
         <div className="lg:col-span-7 space-y-2xl">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-md">
-            {photos.length > 0 ? (
-              photos.slice(0, 4).map((photo, index) => (
-                <div
-                  key={photo.id}
-                  className={`rounded-xl overflow-hidden border border-outline bg-surface-variant ${
-                    index === 0 ? 'sm:col-span-2 aspect-[16/10]' : 'aspect-[4/3]'
-                  }`}
-                >
-                  <img
-                    src={photo.url}
-                    alt={`${unit.title || 'Room'} photo ${index + 1}`}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              ))
-            ) : (
-              <div className="sm:col-span-2 aspect-[16/10] rounded-xl border border-outline bg-surface-variant flex items-center justify-center text-on-surface-variant">
-                No photos uploaded yet
-              </div>
-            )}
-          </div>
+          <PhotoGalleryLightbox photos={unit.photos} title={unit.title || 'Room'} />
 
           <section className="bg-surface-elevated border border-outline rounded-xl p-2xl space-y-lg">
             <div className="flex flex-wrap items-start justify-between gap-lg">
@@ -178,8 +157,8 @@ export default function UnitDetailPage() {
                 <div className="flex flex-wrap gap-xs">
                   <Badge variant="secondary">{GENDER_POLICY_LABELS[unit.gender_policy]}</Badge>
                   {unit.room_type && (
-                    <Badge variant="outline" className="capitalize">
-                      {unit.room_type} room
+                    <Badge variant="outline">
+                      {formatRoomTypeLabel(unit.room_type)}
                     </Badge>
                   )}
                 </div>
@@ -235,7 +214,7 @@ export default function UnitDetailPage() {
                       key={amenity}
                       className="px-md py-xs rounded-full bg-surface border border-outline text-label-md text-on-surface"
                     >
-                      {amenity}
+                      {formatAmenityLabel(amenity)}
                     </span>
                   ))}
                 </div>
@@ -293,7 +272,7 @@ export default function UnitDetailPage() {
               <div className="rounded-xl bg-mint/40 border border-outline p-lg space-y-sm">
                 <div className="flex items-center gap-sm text-primary font-semibold">
                   <CheckCircle2 className="w-5 h-5" />
-                  Inquiry sent ({submitted.status})
+                  Inquiry sent ({formatStatusLabel(submitted.status)})
                 </div>
                 <p className="text-body-sm text-on-surface-variant">
                   Reference ID: {submitted.inquiry_id}

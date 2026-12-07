@@ -7,6 +7,10 @@ export const qk = {
     list: () => ['universities', 'list'] as const,
   },
 
+  geocode: {
+    search: (query: string) => ['geocode', 'search', query] as const,
+  },
+
   auth: {
     me: () => ['auth', 'me'] as const,
   },
@@ -19,6 +23,7 @@ export const qk = {
     all: (filters?: Record<string, string | number | undefined>) =>
       ['units', filters || {}] as const,
     detail: (id: string) => ['units', id] as const,
+    contactRequest: (id: string) => ['units', id, 'contact-request'] as const,
   },
 
   agent: {

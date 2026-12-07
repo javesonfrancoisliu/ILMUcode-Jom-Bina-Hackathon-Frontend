@@ -1,0 +1,58 @@
+export type StudentSleepSchedule = 'early' | 'flexible' | 'late'
+export type StudentRoomType = 'single' | 'master' | 'sharing'
+
+export function normalizeSleepPref(value: unknown): StudentSleepSchedule {
+  if (value === 'early' || value === 'early_bird') {
+    return 'early'
+  }
+  if (value === 'late' || value === 'night_owl') {
+    return 'late'
+  }
+  return 'flexible'
+}
+
+export function normalizeRoomTypePref(value: unknown): StudentRoomType {
+  if (value === 'master') {
+    return 'master'
+  }
+  if (value === 'sharing' || value === 'shared') {
+    return 'sharing'
+  }
+  if (value === 'single' || value === 'middle') {
+    return 'single'
+  }
+  return 'single'
+}
+
+export function hasAmenitySelected(amenities: string[], optionId: string): boolean {
+  if (amenities.includes(optionId)) {
+    return true
+  }
+  return optionId === 'washing_machine' && amenities.includes('washer')
+}
+
+export function toggleAmenitySelection(amenities: string[], optionId: string): string[] {
+  if (optionId === 'washing_machine') {
+    if (hasAmenitySelected(amenities, 'washing_machine')) {
+      return amenities.filter((item) => item !== 'washing_machine' && item !== 'washer')
+    }
+    return [...amenities, 'washing_machine']
+  }
+  return amenities.includes(optionId)
+    ? amenities.filter((item) => item !== optionId)
+    : [...amenities, optionId]
+}
+
+export function mergeStudentPrefsGender(
+  existingPrefs: Record<string, unknown> | null | undefined,
+  nextPrefs: Record<string, unknown>
+): Record<string, unknown> {
+  const existingGender = existingPrefs?.gender
+  if (typeof existingGender === 'string' && existingGender.trim()) {
+    return {
+      gender: existingGender,
+      ...nextPrefs,
+    }
+  }
+  return nextPrefs
+}

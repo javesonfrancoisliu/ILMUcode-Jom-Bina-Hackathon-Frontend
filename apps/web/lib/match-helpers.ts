@@ -1,3 +1,5 @@
+import { ApiError } from './api.ts'
+
 export type MatchRunStatus =
   | 'queued'
   | 'running'
@@ -8,6 +10,10 @@ export type MatchRunStatus =
 
 export function isActiveMatchStatus(status: MatchRunStatus | undefined): boolean {
   return status === 'queued' || status === 'running'
+}
+
+export function isContactLimitConflict(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 409 && err.body.code === 'CONTACT_LIMIT_REACHED'
 }
 
 export function sanitizePhoneDigits(raw: string | null | undefined): string {

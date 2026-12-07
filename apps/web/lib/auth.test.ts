@@ -2,14 +2,19 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   CLERK_ROUTES,
+  buildProfileMenuItems,
   createClerkTokenBridge,
+  formatProfileInitials,
+  formatUserRoleLabel,
   getAuthToken,
   isAuthenticated,
   isClerkConfigured,
+  isRoleAuthorized,
   isRoleSelectionDisabled,
   registerTokenGetter,
   resolveGetStartedHref,
   resolveRoleDestination,
+  resolveRoleHome,
 } from './auth.ts'
 
 test('CLERK_ROUTES enforces same-origin sign-in and post-auth fallbacks', () => {
@@ -139,4 +144,61 @@ test('resolveRoleDestination and isRoleSelectionDisabled enforce role routing an
     isRoleSelectionDisabled({ isMePending: false, isMeError: false, currentRole: 'student', isSaving: false }),
     false
   )
+})
+
+test('resolveRoleHome maps each role to its home workspace', () => {
+  assert.equal(resolveRoleHome('student'), '/discover')
+  assert.equal(resolveRoleHome('agent'), '/agent')
+  assert.equal(resolveRoleHome('admin'), '/admin')
+})
+
+test('isRoleAuthorized grants access only when currentRole matches allowedRole', () => {
+  assert.equal(isRoleAuthorized('student', 'student'), true)
+  assert.equal(isRoleAuthorized('agent', 'agent'), true)
+  assert.equal(isRoleAuthorized('admin', 'admin'), true)
+  assert.equal(isRoleAuthorized('student', 'agent'), false)
+  assert.equal(isRoleAuthorized('agent', 'admin'), false)
+  assert.equal(isRoleAuthorized(undefined, 'student'), false)
+  assert.equal(isRoleAuthorized(null, 'admin'), false)
+})
+
+test('buildProfileMenuItems returns role-scoped navigation without admin role switch', () => {
+  const studentItems = buildProfileMenuItems('student')
+  assert.deepEqual(
+    studentItems.map((item) => item.href),
+    ['/onboarding/student', '/match', '/discover', '/onboarding']
+  )
+
+  const agentItems = buildProfileMenuItems('agent')
+  assert.deepEqual(
+    agentItems.map((item) => item.href),
+    ['/agent/profile', '/agent', '/agent/listings', '/agent/billing', '/onboarding']
+  )
+
+  const adminItems = buildProfileMenuItems('admin')
+  assert.deepEqual(
+    adminItems.map((item) => item.href),
+    ['/admin', '/admin/verifications', '/admin/listings']
+  )
+  assert.equal(
+    adminItems.some((item) => item.href === '/onboarding'),
+    false
+  )
+
+  assert.deepEqual(
+    buildProfileMenuItems(undefined).map((item) => item.href),
+    ['/onboarding']
+  )
+})
+
+test('formatProfileInitials and formatUserRoleLabel normalize missing values safely', () => {
+  assert.equal(formatProfileInitials('Aina Rahman', 'aina@student.demo'), 'AR')
+  assert.equal(formatProfileInitials('  Faizal ', 'faizal@agent.demo'), 'F')
+  assert.equal(formatProfileInitials(null, 'nurul@student.demo'), 'N')
+  assert.equal(formatProfileInitials(null, null), 'U')
+
+  assert.equal(formatUserRoleLabel('student'), 'Student')
+  assert.equal(formatUserRoleLabel('agent'), 'Property Agent')
+  assert.equal(formatUserRoleLabel('admin'), 'Admin')
+  assert.equal(formatUserRoleLabel(null), 'Account')
 })
