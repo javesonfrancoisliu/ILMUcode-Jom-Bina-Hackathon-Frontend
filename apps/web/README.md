@@ -88,7 +88,7 @@ See `tailwind.config.ts` for the full token system.
 - `/agent` - Live dashboard (`GET /api/v1/agent/dashboard`, `/agent/quota`, `/agent/inquiries`, `/agent/contact-requests`)
 - `/agent/profile` - REN verification badge and contact preferences (`GET/PATCH /api/v1/me/agent-profile`)
 - `/agent/listings` - Listings table, edit/photo upload modal, and publish `402` quota modal (`GET /api/v1/agent/units`, `PATCH /api/v1/units/{id}`, `POST /api/v1/units/{id}/publish`)
-- `/agent/listings/new` - 3-step create listing wizard + Cloudinary unsigned uploader
+- `/agent/listings/new` - 3-step create listing wizard with OpenStreetMap Nominatim search (`GET /api/v1/geocode/search`), campus coordinate presets (`GET /api/v1/universities`), browser GPS, Step 1/2 `PATCH` draft recovery, and Cloudinary unsigned uploader
 - `/agent/inquiries` - Inquiries & `QuoteSheet` (`GET /api/v1/agent/inquiries`, `POST /api/v1/inquiries/{id}/quotes`)
 - `/agent/contact-requests` - Contact inbox (`GET /api/v1/agent/contact-requests`, `POST /api/v1/agent/contact-requests/{id}/status`)
 - `/agent/billing` - Live plan allowance (`GET /api/v1/billing/plan`)

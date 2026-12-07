@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { ApiError } from './api.ts'
 import { buildTelHref, sanitizePhoneDigits } from './match-helpers.ts'
 
@@ -12,6 +13,18 @@ export function formatApiErrorMessage(err: unknown): string {
     return err.body.trace_id
       ? `${err.body.message} (trace_id: ${err.body.trace_id})`
       : err.body.message
+  }
+  if (err instanceof z.ZodError) {
+    const messages = Array.from(
+      new Set(
+        err.issues
+          .map((issue) => issue.message.trim())
+          .filter(Boolean)
+      )
+    )
+    return messages.length > 0
+      ? messages.join(' ')
+      : 'Please check the highlighted fields and try again.'
   }
   if (err instanceof Error && err.message) {
     return err.message
