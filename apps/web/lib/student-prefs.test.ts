@@ -1,14 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  formatProfileChoiceLabel,
   getLocalTodayIsoDate,
   hasAmenitySelected,
   isValidFutureOrTodayMoveInDate,
   mergeStudentPrefsGender,
+  normalizeBackgroundValue,
+  normalizeCapitalizedTag,
+  normalizeCapitalizedTagList,
   normalizeRoomTypePref,
   normalizeSleepPref,
   parseCommuteMaxMinutes,
+  PREFER_NOT_TO_SAY,
   toggleAmenitySelection,
+  toggleCapitalizedTag,
   validateStudentBudgetRange,
 } from './student-prefs.ts'
 
@@ -79,4 +85,23 @@ test('validateStudentBudgetRange rejects values exceeding INT4 max and parseComm
   assert.equal('error' in parseCommuteMaxMinutes('0'), true)
   assert.equal('error' in parseCommuteMaxMinutes('241'), true)
   assert.equal('error' in parseCommuteMaxMinutes('25.5'), true)
+})
+
+test('normalizeCapitalizedTag and tag list helpers enforce title case, deduplication, and safe characters', () => {
+  assert.equal(normalizeCapitalizedTag('  english '), 'English')
+  assert.equal(normalizeCapitalizedTag('bahasa   melayu'), 'Bahasa Melayu')
+  assert.equal(normalizeCapitalizedTag('gym & FITNESS'), 'Gym & Fitness')
+  assert.equal(normalizeCapitalizedTag('k-pop'), 'K-Pop')
+  assert.equal(normalizeCapitalizedTag('<script>'), null)
+  assert.equal(normalizeBackgroundValue('prefer not to say', 60), PREFER_NOT_TO_SAY)
+  assert.equal(normalizeBackgroundValue('indonesian', 60), 'Indonesian')
+  assert.deepEqual(
+    normalizeCapitalizedTagList(['english', 'ENGLISH', 'bahasa melayu', '<b>bad</b>'], 8),
+    ['English', 'Bahasa Melayu']
+  )
+  assert.deepEqual(toggleCapitalizedTag(['English'], 'mandarin', 8), ['English', 'Mandarin'])
+  assert.deepEqual(toggleCapitalizedTag(['English', 'Mandarin'], 'english', 8), ['Mandarin'])
+  assert.equal(formatProfileChoiceLabel(PREFER_NOT_TO_SAY), 'Prefer not to say')
+  assert.equal(formatProfileChoiceLabel('Malaysian'), 'Malaysian')
+  assert.equal(formatProfileChoiceLabel(null), 'Not set')
 })
