@@ -23,7 +23,7 @@ import { PhotoUploader } from '@/components/listing/PhotoUploader'
 import { QuotaMeter } from '@/components/listing/QuotaMeter'
 import type { ListingStatus } from '@/components/listing/StatusBadge'
 import { api } from '@/lib/api'
-import { formatApiErrorMessage, isListingLimitError } from '@/lib/agent-helpers'
+import { AGENT_LIST_LIMIT, formatApiErrorMessage, isListingLimitError } from '@/lib/agent-helpers'
 import { qk } from '@/lib/queries'
 import {
   AgentDashboardOutSchema,
@@ -67,9 +67,9 @@ export default function ListingsPage() {
   const [editPhotos, setEditPhotos] = useState<string[]>([])
 
   const unitsQuery = useQuery({
-    queryKey: qk.agent.units({ limit: 50 }),
+    queryKey: qk.agent.units({ limit: AGENT_LIST_LIMIT }),
     queryFn: async () => {
-      const data = await api<unknown>('/agent/units?limit=50')
+      const data = await api<unknown>(`/agent/units?limit=${AGENT_LIST_LIMIT}`)
       return AgentUnitsPageSchema.parse(data)
     },
   })
@@ -85,7 +85,7 @@ export default function ListingsPage() {
   const inquiriesQuery = useQuery({
     queryKey: qk.agent.inquiries(),
     queryFn: async () => {
-      const data = await api<unknown>('/agent/inquiries?limit=50')
+      const data = await api<unknown>(`/agent/inquiries?limit=${AGENT_LIST_LIMIT}`)
       return AgentInquiriesPageSchema.parse(data)
     },
   })

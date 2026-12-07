@@ -2,11 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ApiError } from './api.ts'
 import {
+  AGENT_LIST_LIMIT,
   formatApiErrorMessage,
   isListingLimitError,
   parseCloudinaryUploadConfig,
   safePhoneHref,
   safeWhatsappHref,
+  shouldHydrateAgentProfile,
 } from './agent-helpers.ts'
 
 test('formatApiErrorMessage includes backend trace_id when available', () => {
@@ -38,4 +40,15 @@ test('parseCloudinaryUploadConfig builds unsigned upload URL only when env vars 
     uploadPreset: 'rentaja_unsigned',
     uploadUrl: 'https://api.cloudinary.com/v1_1/demo-cloud/image/upload',
   })
+})
+
+test('shouldHydrateAgentProfile hydrates only before initial hydration and when not saving', () => {
+  assert.equal(shouldHydrateAgentProfile(false, false), true)
+  assert.equal(shouldHydrateAgentProfile(true, false), false)
+  assert.equal(shouldHydrateAgentProfile(false, true), false)
+  assert.equal(shouldHydrateAgentProfile(true, true), false)
+})
+
+test('AGENT_LIST_LIMIT exports shared list page size', () => {
+  assert.equal(AGENT_LIST_LIMIT, 50)
 })

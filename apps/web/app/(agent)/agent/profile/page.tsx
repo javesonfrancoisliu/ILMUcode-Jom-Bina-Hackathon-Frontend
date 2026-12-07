@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Clock } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api'
-import { formatApiErrorMessage } from '@/lib/agent-helpers'
+import { formatApiErrorMessage, shouldHydrateAgentProfile } from '@/lib/agent-helpers'
 import { qk } from '@/lib/queries'
 import {
   AgentProfileOutSchema,
@@ -17,23 +17,56 @@ import {
   type AgentProfileOut,
 } from '@/lib/schemas'
 
+interface AgentProfileFormState {
+  display_name: string
+  agency_name: string
+  ren_number: string
+  phone: string
+  whatsapp: string
+  office_hours: string
+  response_time_minutes: string
+  contact_enabled: boolean
+  phone_enabled: boolean
+  whatsapp_enabled: boolean
+  email_enabled: boolean
+}
+
+const INITIAL_FORM_STATE: AgentProfileFormState = {
+  display_name: '',
+  agency_name: '',
+  ren_number: '',
+  phone: '',
+  whatsapp: '',
+  office_hours: '',
+  response_time_minutes: '15',
+  contact_enabled: true,
+  phone_enabled: true,
+  whatsapp_enabled: true,
+  email_enabled: true,
+}
+
+function toAgentProfileFormState(profile: AgentProfileOut): AgentProfileFormState {
+  return {
+    display_name: profile.display_name || '',
+    agency_name: profile.agency_name || '',
+    ren_number: profile.ren_number || '',
+    phone: profile.phone || '',
+    whatsapp: profile.whatsapp || '',
+    office_hours: profile.office_hours || '',
+    response_time_minutes: String(profile.response_time_minutes ?? 15),
+    contact_enabled: profile.contact_enabled,
+    phone_enabled: profile.phone_enabled,
+    whatsapp_enabled: profile.whatsapp_enabled,
+    email_enabled: profile.email_enabled,
+  }
+}
+
 export default function AgentProfilePage() {
   const queryClient = useQueryClient()
+  const hasHydratedRef = useRef(false)
   const [savedMessage, setSavedMessage] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
-  const [formState, setFormState] = useState({
-    display_name: '',
-    agency_name: '',
-    ren_number: '',
-    phone: '',
-    whatsapp: '',
-    office_hours: '',
-    response_time_minutes: '15',
-    contact_enabled: true,
-    phone_enabled: true,
-    whatsapp_enabled: true,
-    email_enabled: true,
-  })
+  const [formState, setFormState] = useState<AgentProfileFormState>(INITIAL_FORM_STATE)
 
   const profileQuery = useQuery<AgentProfileOut>({
     queryKey: qk.agent.profile(),
@@ -42,24 +75,6 @@ export default function AgentProfilePage() {
       return AgentProfileOutSchema.parse(data)
     },
   })
-
-  useEffect(() => {
-    if (!profileQuery.data) return
-    const p = profileQuery.data
-    setFormState({
-      display_name: p.display_name || '',
-      agency_name: p.agency_name || '',
-      ren_number: p.ren_number || '',
-      phone: p.phone || '',
-      whatsapp: p.whatsapp || '',
-      office_hours: p.office_hours || '',
-      response_time_minutes: String(p.response_time_minutes ?? 15),
-      contact_enabled: p.contact_enabled,
-      phone_enabled: p.phone_enabled,
-      whatsapp_enabled: p.whatsapp_enabled,
-      email_enabled: p.email_enabled,
-    })
-  }, [profileQuery.data])
 
   const updateMutation = useMutation({
     mutationFn: async () => {
@@ -83,6 +98,8 @@ export default function AgentProfilePage() {
       return AgentProfileOutSchema.parse(data)
     },
     onSuccess: (updated) => {
+      hasHydratedRef.current = true
+      setFormState(toAgentProfileFormState(updated))
       setFormError(null)
       setSavedMessage('Agent profile saved.')
       queryClient.setQueryData(qk.agent.profile(), updated)
@@ -93,6 +110,17 @@ export default function AgentProfilePage() {
       setFormError(formatApiErrorMessage(err))
     },
   })
+
+  useEffect(() => {
+    if (
+      !profileQuery.data ||
+      !shouldHydrateAgentProfile(hasHydratedRef.current, updateMutation.isPending)
+    ) {
+      return
+    }
+    hasHydratedRef.current = true
+    setFormState(toAgentProfileFormState(profileQuery.data))
+  }, [profileQuery.data, updateMutation.isPending])
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault()

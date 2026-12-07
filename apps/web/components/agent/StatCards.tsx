@@ -1,14 +1,9 @@
-/**
- * StatCards - KPI display for agent dashboard
- * P4 component
- */
-
 import { Eye, MessageSquare, FileText, Users } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 
 interface StatCardsProps {
   stats: {
-    views: number
+    views: number | null
     inquiries: number
     quotes: number
     contacts: number
@@ -48,9 +43,15 @@ export function StatCards({ stats, isLoading }: StatCardsProps) {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-on-surface-variant">{card.label}</p>
-                <p className="text-3xl font-bold text-on-surface mt-2">
-                  {card.value.toLocaleString()}
-                </p>
+                {card.value === null ? (
+                  <p className="text-base font-semibold text-on-surface-variant mt-3">
+                    Not tracked yet
+                  </p>
+                ) : (
+                  <p className="text-3xl font-bold text-on-surface mt-2">
+                    {card.value.toLocaleString()}
+                  </p>
+                )}
               </div>
               <card.icon className="h-5 w-5 text-primary opacity-60" />
             </div>

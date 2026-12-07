@@ -1,12 +1,6 @@
 'use client'
 
-/**
- * ViewsChart - listing view growth over time for the agent dashboard.
- * Filter by all listings / one property / one unit, pick a time range, and
- * optionally compare properties (or units within a property) as separate lines.
- */
-
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   CartesianGrid,
   Line,
@@ -19,11 +13,11 @@ import {
 } from 'recharts'
 import { ArrowDownRight, ArrowUpRight, Eye } from 'lucide-react'
 import {
-  getMockViews,
   percentChange,
   sumViews,
   type UnitViewsSeries,
   type ViewsRange,
+  type ViewsResponse,
 } from '@/lib/analytics'
 import { cn } from '@/lib/cn'
 
@@ -33,7 +27,6 @@ const RANGES: { value: ViewsRange; label: string }[] = [
   { value: '90d', label: '90 days' },
 ]
 
-// Brand palette, in the order lines are assigned
 const LINE_COLORS = ['#066E73', '#FF5364', '#17243D', '#F5A623', '#47546B']
 const MAX_COMPARE_LINES = LINE_COLORS.length
 
@@ -43,6 +36,10 @@ interface Series {
   key: string
   label: string
   units: UnitViewsSeries[]
+}
+
+interface ViewsChartProps {
+  data?: ViewsResponse | null
 }
 
 const shortDate = (iso: string) =>
@@ -93,16 +90,10 @@ function ChartTooltip({ active, payload, label }: TooltipProps<number, string>) 
   )
 }
 
-export function ViewsChart() {
+export function ViewsChart({ data = null }: ViewsChartProps) {
   const [range, setRange] = useState<ViewsRange>('30d')
   const [scope, setScope] = useState<Scope>({ kind: 'all' })
   const [compare, setCompare] = useState(false)
-  // Dates depend on the viewer's clock, so build the data on the client only
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
-
-  // Day 2: replace with useQuery(['agent-views', range], () => api.get(`/agent/analytics/views?range=${range}`))
-  const data = useMemo(() => (mounted ? getMockViews(range) : null), [mounted, range])
 
   const properties = useMemo(() => {
     const map = new Map<string, { id: string; name: string; units: UnitViewsSeries[] }>()
@@ -121,7 +112,6 @@ export function ViewsChart() {
     return units
   }, [data, scope])
 
-  // Compare: all → one line per property; property → one line per unit; unit → nothing to compare
   const canCompare =
     scope.kind === 'all' ? properties.length > 1 : scope.kind === 'property' && unitsInScope.length > 1
   const comparing = compare && canCompare
@@ -161,6 +151,33 @@ export function ViewsChart() {
     })
     .sort((a, b) => b.total - a.total)
 
+  if (!data || data.units.length === 0) {
+    return (
+      <section
+        id="views"
+        aria-labelledby="views-heading"
+        className="bg-surface-elevated border border-outline rounded-xl p-lg sm:p-2xl shadow-card space-y-lg"
+      >
+        <div>
+          <h2 id="views-heading" className="text-headline-sm text-on-surface flex items-center gap-sm">
+            <Eye className="w-5 h-5 text-primary" aria-hidden="true" />
+            Listing views
+          </h2>
+          <p className="text-body-sm text-on-surface-variant mt-xs">
+            Detail-page opens by students, one per student per listing per day.
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-dashed border-outline bg-surface p-2xl text-center space-y-xs">
+          <p className="text-title-md text-on-surface">Views analytics coming soon</p>
+          <p className="text-body-sm text-on-surface-variant">
+            Listing view tracking is not enabled yet. Inquiries, quotes, and contact requests above reflect live activity.
+          </p>
+        </div>
+      </section>
+    )
+  }
+
   const scopeValue = scope.kind === 'all' ? 'all' : `${scope.kind}:${scope.id}`
   const onScopeChange = (value: string) => {
     if (value === 'all') return setScope({ kind: 'all' })
@@ -174,7 +191,6 @@ export function ViewsChart() {
       aria-labelledby="views-heading"
       className="bg-surface-elevated border border-outline rounded-xl p-lg sm:p-2xl shadow-card space-y-2xl"
     >
-      {/* Header + controls */}
       <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-lg">
         <div>
           <h2 id="views-heading" className="text-headline-sm text-on-surface flex items-center gap-sm">
@@ -245,13 +261,12 @@ export function ViewsChart() {
         </div>
       </div>
 
-      {/* Summary */}
       <div className="flex flex-wrap items-end gap-x-3xl gap-y-md">
         <div>
           <p className="text-label-md text-on-surface-variant uppercase tracking-wider">Total views</p>
           <div className="flex items-baseline gap-md mt-xs">
-            <p className="text-stat-lg text-on-surface tabular-nums">{mounted ? total.toLocaleString() : '—'}</p>
-            {mounted && <ChangeBadge value={percentChange(total, previous)} />}
+            <p className="text-stat-lg text-on-surface tabular-nums">{total.toLocaleString()}</p>
+            <ChangeBadge value={percentChange(total, previous)} />
           </div>
           <p className="text-body-sm text-on-surface-variant">vs previous {range.replace('d', ' days')}</p>
         </div>
@@ -264,11 +279,8 @@ export function ViewsChart() {
         )}
       </div>
 
-      {/* Chart */}
       <div className="h-[280px] -ml-md">
-        {!mounted ? (
-          <div className="h-full rounded-lg bg-surface-variant animate-pulse" aria-busy="true" aria-label="Loading chart" />
-        ) : total === 0 ? (
+        {total === 0 ? (
           <div className="h-full grid place-items-center text-body-md text-on-surface-variant">
             No views in this period yet.
           </div>
@@ -321,8 +333,7 @@ export function ViewsChart() {
         </ul>
       )}
 
-      {/* Per-listing breakdown: click a row to focus the chart on it */}
-      {mounted && breakdown.length > 1 && (
+      {breakdown.length > 1 && (
         <div className="border-t border-outline-variant pt-lg">
           <p className="text-label-md text-on-surface-variant uppercase tracking-wider mb-md">By listing</p>
           <ul className="divide-y divide-outline-variant">
