@@ -23,7 +23,7 @@ export function PhotoUploader({
   onChange,
   lockedCount = 0,
   maxPhotos = 10,
-  minPhotos = 3,
+  minPhotos = 1,
 }: PhotoUploaderProps) {
   const [urlInput, setUrlInput] = useState('')
   const [uploading, setUploading] = useState(false)
@@ -117,8 +117,8 @@ export function PhotoUploader({
           }
         >
           {photos.length >= minPhotos
-            ? `Ready to publish (${minPhotos}+ photos)`
-            : `Need at least ${minPhotos} photos to publish`}
+            ? `Ready to publish (${minPhotos}+ ${minPhotos === 1 ? 'photo' : 'photos'})`
+            : `Need at least ${minPhotos} ${minPhotos === 1 ? 'photo' : 'photos'} to publish`}
         </span>
       </div>
 

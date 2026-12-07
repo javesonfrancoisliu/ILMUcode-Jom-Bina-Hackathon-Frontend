@@ -31,7 +31,7 @@ export const ListingFormStep3Schema = z.object({
   house_rules: z.string(),
   photos: z
     .array(z.object({ url: z.string().url() }))
-    .min(3, 'Minimum 3 photos required')
+    .min(1, 'Minimum 1 photo required')
     .max(10, 'Maximum 10 photos'),
 })
 
