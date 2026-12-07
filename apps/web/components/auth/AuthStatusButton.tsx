@@ -13,10 +13,16 @@ type AuthButtonStyleProps = VariantProps<typeof buttonVariants> & {
   className?: string
 }
 
+const DEFAULT_AUTH_BUTTON_PROPS: Required<Pick<AuthButtonStyleProps, 'variant' | 'size' | 'className'>> = {
+  variant: 'ghost',
+  size: 'sm',
+  className: 'hidden sm:inline-flex',
+}
+
 function SignInLink({
-  variant = 'ghost',
-  size = 'sm',
-  className = 'hidden sm:inline-flex',
+  variant = DEFAULT_AUTH_BUTTON_PROPS.variant,
+  size = DEFAULT_AUTH_BUTTON_PROPS.size,
+  className = DEFAULT_AUTH_BUTTON_PROPS.className,
 }: AuthButtonStyleProps) {
   return (
     <Link
@@ -30,12 +36,20 @@ function SignInLink({
 }
 
 function ClerkAuthButton({
-  variant = 'ghost',
-  size = 'sm',
-  className = 'hidden sm:inline-flex',
+  variant = DEFAULT_AUTH_BUTTON_PROPS.variant,
+  size = DEFAULT_AUTH_BUTTON_PROPS.size,
+  className = DEFAULT_AUTH_BUTTON_PROPS.className,
 }: AuthButtonStyleProps) {
   const { isSignedIn } = useAuth()
   const { signOut } = useClerk()
+
+  const handleSignOut = async () => {
+    try {
+      await signOut({ redirectUrl: '/' })
+    } catch {
+      window.location.assign('/')
+    }
+  }
 
   if (isSignedIn) {
     return (
@@ -43,7 +57,7 @@ function ClerkAuthButton({
         variant={variant}
         size={size}
         className={className}
-        onClick={() => signOut({ redirectUrl: '/' })}
+        onClick={() => void handleSignOut()}
       >
         <LogOut className="w-4 h-4 mr-sm" />
         Sign out

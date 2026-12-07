@@ -65,7 +65,7 @@ export default function LandingPage() {
             <AuthStatusButton
               variant="secondary"
               size="default"
-              className="min-h-[48px] px-lg sm:px-2xl rounded-lg text-label-lg"
+              className="h-auto min-h-[48px] px-lg sm:px-2xl rounded-lg text-label-lg"
             />
             <Link href="/discover" className={`${primaryBtn} px-lg sm:px-2xl`}>
               Get started

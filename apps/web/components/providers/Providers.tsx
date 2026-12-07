@@ -23,16 +23,17 @@ function ClerkTokenSync() {
     bridgeRef.current = createClerkTokenBridge({ isLoaded, getToken })
   }
   const bridge = bridgeRef.current
-  bridge.updateState({ isLoaded, getToken })
-  registerTokenGetter(bridge.getToken)
 
   useEffect(() => {
-    registerTokenGetter(bridge.getToken)
+    bridge.mount()
     return () => {
-      registerTokenGetter(null)
-      bridge.dispose()
+      bridge.unmount()
     }
   }, [bridge])
+
+  useEffect(() => {
+    bridge.updateState({ isLoaded, getToken })
+  }, [bridge, isLoaded, getToken])
 
   return null
 }

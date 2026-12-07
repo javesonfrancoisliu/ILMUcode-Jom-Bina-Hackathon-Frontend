@@ -7,6 +7,8 @@ export const CLERK_ROUTES = {
 
 export interface ClerkTokenBridge {
   getToken: () => Promise<string | null>
+  mount: () => void
+  unmount: () => void
   updateState: (next: { isLoaded: boolean; getToken: () => Promise<string | null> }) => void
   dispose: () => void
 }
@@ -14,17 +16,31 @@ export interface ClerkTokenBridge {
 interface PendingTokenWaiter {
   resolve: () => void
   reject: (err: Error) => void
+  timer: ReturnType<typeof setTimeout>
 }
 
 let tokenGetter: (() => Promise<string | null>) | null = null
 
-export function createClerkTokenBridge(initial: {
-  isLoaded: boolean
-  getToken: () => Promise<string | null>
-}): ClerkTokenBridge {
+export function createClerkTokenBridge(
+  initial: {
+    isLoaded: boolean
+    getToken: () => Promise<string | null>
+  },
+  options?: { waitTimeoutMs?: number }
+): ClerkTokenBridge {
+  const waitTimeoutMs = options?.waitTimeoutMs ?? 10_000
   let isLoaded = initial.isLoaded
   let currentGetToken = initial.getToken
+  let mounted = false
+  let unmountTimer: ReturnType<typeof setTimeout> | null = null
   let waiters: PendingTokenWaiter[] = []
+
+  const clearUnmountTimer = () => {
+    if (unmountTimer !== null) {
+      clearTimeout(unmountTimer)
+      unmountTimer = null
+    }
+  }
 
   const flushWaiters = () => {
     if (!isLoaded || waiters.length === 0) {
@@ -33,31 +49,62 @@ export function createClerkTokenBridge(initial: {
     const pending = waiters
     waiters = []
     for (const waiter of pending) {
+      clearTimeout(waiter.timer)
       waiter.resolve()
     }
   }
 
+  const dispose = () => {
+    clearUnmountTimer()
+    const pending = waiters
+    waiters = []
+    for (const waiter of pending) {
+      clearTimeout(waiter.timer)
+      waiter.reject(new Error('Clerk token sync unmounted'))
+    }
+  }
+
+  const getToken = async (): Promise<string | null> => {
+    if (!isLoaded) {
+      await new Promise<void>((resolve, reject) => {
+        const entry: PendingTokenWaiter = {
+          resolve,
+          reject,
+          timer: setTimeout(() => {
+            waiters = waiters.filter((item) => item !== entry)
+            reject(new Error('Clerk session failed to load in time'))
+          }, waitTimeoutMs),
+        }
+        waiters.push(entry)
+      })
+    }
+    return currentGetToken()
+  }
+
   return {
-    getToken: async () => {
-      if (!isLoaded) {
-        await new Promise<void>((resolve, reject) => {
-          waiters.push({ resolve, reject })
-        })
-      }
-      return currentGetToken()
+    getToken,
+    mount: () => {
+      mounted = true
+      clearUnmountTimer()
+      registerTokenGetter(getToken)
+    },
+    unmount: () => {
+      mounted = false
+      registerTokenGetter(null)
+      clearUnmountTimer()
+      unmountTimer = setTimeout(() => {
+        unmountTimer = null
+        if (!mounted) {
+          dispose()
+        }
+      }, 25)
     },
     updateState: (next) => {
       isLoaded = next.isLoaded
       currentGetToken = next.getToken
       flushWaiters()
     },
-    dispose: () => {
-      const pending = waiters
-      waiters = []
-      for (const waiter of pending) {
-        waiter.reject(new Error('Clerk token sync unmounted'))
-      }
-    },
+    dispose,
   }
 }
 
