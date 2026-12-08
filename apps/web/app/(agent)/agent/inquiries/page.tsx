@@ -12,7 +12,12 @@ import { InquiryList, type Inquiry } from '@/components/agent/InquiryList'
 import { QuoteSheet, type QuoteFormData } from '@/components/agent/QuoteSheet'
 import { QuotaMeter } from '@/components/listing/QuotaMeter'
 import { api } from '@/lib/api'
-import { AGENT_LIST_LIMIT, formatApiErrorMessage } from '@/lib/agent-helpers'
+import {
+  AGENT_LIST_LIMIT,
+  formatApiErrorMessage,
+  formatStudentDisplayLabel,
+  formatUnitDisplayTitle,
+} from '@/lib/agent-helpers'
 import { qk } from '@/lib/queries'
 import {
   AgentInquiriesPageSchema,
@@ -28,9 +33,9 @@ import { formatMoney, formatRelativeTime } from '@/lib/utils'
 function toInquiryCard(item: AgentInquiryOut): Inquiry {
   return {
     id: item.inquiry_id,
-    student_name: item.student_name || 'RentAja Student',
+    student_name: formatStudentDisplayLabel(item.student_name, 'RentAja Student'),
     student_university: item.student_university,
-    unit_name: item.unit_title || item.unit_id,
+    unit_name: formatUnitDisplayTitle(item.unit_title),
     message: item.message || `${item.intent} inquiry`,
     created_at: item.created_at,
     status: item.status === 'open' ? 'new' : item.status === 'quoted' ? 'responded' : 'closed',
@@ -159,7 +164,7 @@ export default function InquiriesPage() {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <h3 className="text-title-lg text-on-surface">
-                        {selectedRaw.unit_title || selectedRaw.unit_id}
+                        {formatUnitDisplayTitle(selectedRaw.unit_title)}
                       </h3>
                       <p className="text-sm text-on-surface-variant">
                         Listed at {formatMoney(selectedRaw.rent_sen)}/month
@@ -175,7 +180,7 @@ export default function InquiriesPage() {
                   <div>
                     <p className="text-sm text-on-surface-variant">From</p>
                     <p className="text-base font-medium text-on-surface">
-                      {selectedRaw.student_name || 'RentAja Student'}
+                      {formatStudentDisplayLabel(selectedRaw.student_name, 'RentAja Student')}
                       {selectedRaw.student_university
                         ? ` · ${selectedRaw.student_university}`
                         : ''}
@@ -311,8 +316,11 @@ export default function InquiriesPage() {
           selectedRaw
             ? {
                 id: selectedRaw.inquiry_id,
-                unit_name: selectedRaw.unit_title || selectedRaw.unit_id,
-                student_name: selectedRaw.student_name || 'RentAja Student',
+                unit_name: formatUnitDisplayTitle(selectedRaw.unit_title),
+                student_name: formatStudentDisplayLabel(
+                  selectedRaw.student_name,
+                  'RentAja Student'
+                ),
                 default_rent_sen: selectedRaw.rent_sen,
               }
             : undefined

@@ -5,7 +5,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ContactInbox, type ContactInboxItem } from '@/components/contact/ContactInbox'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { api } from '@/lib/api'
-import { AGENT_LIST_LIMIT, formatApiErrorMessage } from '@/lib/agent-helpers'
+import {
+  AGENT_LIST_LIMIT,
+  formatApiErrorMessage,
+  formatStudentDisplayLabel,
+  formatUnitDisplayTitle,
+} from '@/lib/agent-helpers'
 import { qk } from '@/lib/queries'
 import {
   ContactRequestsPageSchema,
@@ -56,9 +61,9 @@ export default function ContactRequestsPage() {
     () =>
       (contactsQuery.data?.data || []).map((req) => ({
         id: req.request_id,
-        student_name: req.student_name || 'Student',
+        student_name: formatStudentDisplayLabel(req.student_name, 'Student'),
         university: req.student_university || 'University not specified',
-        unit: req.unit_title || req.unit_id,
+        unit: formatUnitDisplayTitle(req.unit_title),
         rent_sen: req.rent_sen,
         status: req.status,
         created_at: req.created_at,

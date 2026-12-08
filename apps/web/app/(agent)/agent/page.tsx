@@ -12,7 +12,12 @@ import { InquiryList, type Inquiry } from '@/components/agent/InquiryList'
 import { ViewsChart } from '@/components/agent/ViewsChart'
 import { QuotaMeter } from '@/components/listing/QuotaMeter'
 import { api } from '@/lib/api'
-import { AGENT_LIST_LIMIT, formatApiErrorMessage } from '@/lib/agent-helpers'
+import {
+  AGENT_LIST_LIMIT,
+  formatApiErrorMessage,
+  formatStudentDisplayLabel,
+  formatUnitDisplayTitle,
+} from '@/lib/agent-helpers'
 import { qk } from '@/lib/queries'
 import {
   AgentDashboardOutSchema,
@@ -68,8 +73,8 @@ export default function AgentDashboard() {
     .slice(0, 3)
     .map((item) => ({
       id: item.inquiry_id,
-      student_name: item.student_name || item.student_id,
-      unit_name: item.unit_title || item.unit_id,
+      student_name: formatStudentDisplayLabel(item.student_name),
+      unit_name: formatUnitDisplayTitle(item.unit_title),
       message: item.message || `${item.intent} inquiry`,
       created_at: item.created_at,
       status: item.status === 'open' ? 'new' : item.status === 'quoted' ? 'responded' : 'closed',
@@ -197,10 +202,11 @@ export default function AgentDashboard() {
               <div key={req.request_id} className="py-3 flex items-center justify-between gap-4">
                 <div>
                   <p className="font-medium text-on-surface">
-                    {req.student_name || 'Student'} ({req.student_university || 'University'})
+                    {formatStudentDisplayLabel(req.student_name, 'Student')} (
+                    {req.student_university || 'University'})
                   </p>
                   <p className="text-xs text-on-surface-variant">
-                    {req.unit_title || req.unit_id} · {formatRelativeTime(req.created_at)}
+                    {formatUnitDisplayTitle(req.unit_title)} · {formatRelativeTime(req.created_at)}
                   </p>
                 </div>
                 <Badge variant={req.status === 'new' ? 'default' : 'secondary'}>{req.status}</Badge>

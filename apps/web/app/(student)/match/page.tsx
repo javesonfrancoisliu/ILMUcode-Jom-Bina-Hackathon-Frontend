@@ -212,13 +212,12 @@ function MatchStudioContent() {
 
       {runId && isPollLoading && !run && (
         <AgentTrace
-          runId={runId}
           steps={[{ label: 'Loading match run status', state: 'running' }]}
         />
       )}
 
       {run && isActiveMatchStatus(run.status) && (
-        <AgentTrace runId={run.run_id} steps={run.steps} />
+        <AgentTrace steps={run.steps} />
       )}
 
       {run && run.status === 'needs_input' && (

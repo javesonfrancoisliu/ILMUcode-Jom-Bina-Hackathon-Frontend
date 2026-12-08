@@ -207,9 +207,7 @@ function InquiryPanel({
           </span>
         </div>
         <p className="text-body-sm text-on-surface-variant">
-          {panelState.inquiryId !== 'active'
-            ? `Reference ID: ${panelState.inquiryId}`
-            : 'Check your student inbox to view status updates and any agent quote.'}
+          Check your student inbox to view status updates and any agent quote.
         </p>
         <Link
           href="/inbox"

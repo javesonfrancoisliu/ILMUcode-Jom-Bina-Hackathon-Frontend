@@ -4,6 +4,8 @@ import { ApiError } from './api.ts'
 import {
   AGENT_LIST_LIMIT,
   formatApiErrorMessage,
+  formatStudentDisplayLabel,
+  formatUnitDisplayTitle,
   isListingLimitError,
   parseCloudinaryUploadConfig,
   safePhoneHref,
@@ -58,4 +60,14 @@ test('shouldHydrateAgentProfile hydrates only before initial hydration and when 
 
 test('AGENT_LIST_LIMIT exports shared list page size', () => {
   assert.equal(AGENT_LIST_LIMIT, 50)
+})
+
+test('formatStudentDisplayLabel and formatUnitDisplayTitle return safe fallback labels instead of raw IDs', () => {
+  assert.equal(formatStudentDisplayLabel('  Aina Zulkifli  '), 'Aina Zulkifli')
+  assert.equal(formatStudentDisplayLabel(null), 'Student member')
+  assert.equal(formatStudentDisplayLabel('   ', 'RentAja Student'), 'RentAja Student')
+
+  assert.equal(formatUnitDisplayTitle('  Master Room  '), 'Master Room')
+  assert.equal(formatUnitDisplayTitle(null), 'Student room')
+  assert.equal(formatUnitDisplayTitle('', 'Untitled listing'), 'Untitled listing')
 })

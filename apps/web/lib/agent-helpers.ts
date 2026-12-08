@@ -8,6 +8,22 @@ export function shouldHydrateAgentProfile(hydrated: boolean, isPending: boolean)
   return !hydrated && !isPending
 }
 
+export function formatStudentDisplayLabel(
+  studentName: string | null | undefined,
+  fallback = 'Student member'
+): string {
+  const clean = (studentName || '').trim()
+  return clean || fallback
+}
+
+export function formatUnitDisplayTitle(
+  unitTitle: string | null | undefined,
+  fallback = 'Student room'
+): string {
+  const clean = (unitTitle || '').trim()
+  return clean || fallback
+}
+
 export interface CloudinaryUploadConfig {
   cloudName: string
   uploadPreset: string

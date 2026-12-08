@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { StatusBadge, type ListingStatus } from '@/components/listing/StatusBadge'
 import { api } from '@/lib/api'
-import { formatApiErrorMessage } from '@/lib/agent-helpers'
+import { formatApiErrorMessage, formatUnitDisplayTitle } from '@/lib/agent-helpers'
 import { formatStatusLabel } from '@/lib/labels'
 import { qk } from '@/lib/queries'
 import {
@@ -49,7 +49,7 @@ export default function ListingsModerationPage() {
     onSuccess: (updated) => {
       setActionError(null)
       setNotice(
-        `Updated listing "${updated.title || updated.id}" to ${formatStatusLabel(updated.status)}.`
+        `Updated listing "${formatUnitDisplayTitle(updated.title, 'Untitled listing')}" to ${formatStatusLabel(updated.status)}.`
       )
       queryClient.invalidateQueries({ queryKey: ['admin', 'listings'] })
       queryClient.invalidateQueries({ queryKey: ['units'] })
@@ -115,7 +115,7 @@ export default function ListingsModerationPage() {
                     <div className="flex-1 min-w-[200px]">
                       <div className="flex items-center gap-3">
                         <h3 className="font-semibold text-on-surface">
-                          {listing.title || listing.id}
+                          {formatUnitDisplayTitle(listing.title, 'Untitled listing')}
                         </h3>
                         <StatusBadge status={listing.status} />
                       </div>
