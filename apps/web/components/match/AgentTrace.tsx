@@ -5,7 +5,7 @@ interface StepItem {
   state: 'pending' | 'running' | 'done' | 'skipped' | 'failed'
 }
 
-export function AgentTrace({ runId, steps }: { runId: string; steps: StepItem[] }) {
+export function AgentTrace({ steps }: { steps: StepItem[] }) {
   return (
     <section
       className="bg-charcoal text-on-charcoal rounded-xl p-2xl sm:p-3xl shadow-card space-y-xl max-w-2xl mx-auto"
@@ -13,8 +13,8 @@ export function AgentTrace({ runId, steps }: { runId: string; steps: StepItem[] 
     >
       <div className="space-y-sm">
         <span className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-mint text-on-mint text-label-md">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-          Polling every 1.5s · {runId}
+          <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+          Matching in progress
         </span>
         <h2 className="font-display text-headline-lg text-on-charcoal">
           Composing your three bundles
@@ -26,7 +26,7 @@ export function AgentTrace({ runId, steps }: { runId: string; steps: StepItem[] 
         role="progressbar"
         aria-label="Matching in progress"
       >
-        <div className="h-full w-1/2 rounded-full bg-mint animate-pulse" />
+        <div className="h-full w-1/2 rounded-full bg-mint animate-pulse motion-reduce:animate-none" />
       </div>
 
       <ul className="space-y-md">
